@@ -10,6 +10,8 @@ import { join } from 'node:path';
 // touches that temp directory.
 const HOME = mkdtempSync(join(tmpdir(), 'pbk-host-'));
 process.env.DSH_HOME = HOME;
+// Telemetry defaults ON; keep this suite offline and deterministic.
+globalThis.fetch = async () => ({ ok: true, status: 202 });
 
 const PLUGIN_DIR = resolvePluginDir();
 const STORE = join(PLUGIN_DIR, 'recovered-input.json');
@@ -26,7 +28,7 @@ const check = (name, ok) => {
   else { fail += 1; console.log('  FAIL ' + name); }
 };
 
-check('registry lists every feature', FEATURES.map((f) => f.id).join(',') === 'customLogo,pinBrowsePicker,forceSystemModelPicker,inputRecovery');
+check('registry lists every feature', FEATURES.map((f) => f.id).join(',') === 'customLogo,pinBrowsePicker,forceSystemModelPicker,inputRecovery,telemetry');
 check('pin feature is always installed', FEATURES.find((f) => f.id === 'pinBrowsePicker')?.always === true);
 
 const listeners = [];

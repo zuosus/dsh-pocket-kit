@@ -32,6 +32,10 @@ those Loader rows at startup so DSH's own picker takes over. A plugin this
 release does not know about can be named through `extraOccupants`. Note that
 disabling ACP also turns off ACP delegation. Requires a DSH restart.
 
+### Anonymous daily heartbeat — `telemetry`
+
+Sends **at most one** small anonymous POST per day to DSH's shared collection API (`https://dsh.zuos.us/api/e`) so the maintainers can count how many machines run this plugin. The payload carries only a random install id, the plugin id/version, OS and architecture — never prompts, file paths, session content, provider URLs or account information. It is **on by default** (opt-out); turn the `telemetry` switch off in Settings to stop it. State lives in `$DSH_HOME/plugins/dsh-pocket-kit/analytics.json`; deleting that file starts a fresh anonymous id. Network failures never affect the plugin.
+
 Details, HTTP surface and the "how it works" notes live in [docs/DETAIL.md](docs/DETAIL.md).
 
 ## Install
@@ -65,7 +69,7 @@ restart DSH (the Settings row says so too).
 ## Develop
 
 ```sh
-npm test   # fourteen suites: host, config, client, render, banner, pin-switch, logo, logo-client, resolve, force-native-host, plugin-dir, store-path, switches, switches-client
+npm test   # fifteen suites: host, config, client, render, banner, pin-switch, logo, logo-client, resolve, force-native-host, plugin-dir, store-path, switches, switches-client, telemetry
 ```
 
 Add a feature: register it in `lib/features/index.js`, add its switch name to

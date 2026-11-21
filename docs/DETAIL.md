@@ -237,6 +237,32 @@ control this feature promises.
 Loader row is all-or-nothing, so the Settings copy states this trade-off rather
 than hiding it.
 
+### `telemetry` — anonymous daily usage heartbeat
+
+How many machines run Pocket Kit? npm downloads cannot answer (CI, mirrors and
+reinstalls all count) and a browser counter cannot either (the Web GUI's port
+changes every launch and a tab that is never reloaded reports nothing). One
+anonymous POST per machine per local day to DSH's shared collection API is
+enough — it routes records by the payload's `p` field, so this plugin gets its
+own statistics line with no server change.
+
+| Concern | Behaviour |
+|---|---|
+| Default | **On** (opt-out): turn the `telemetry` switch off in Settings to stop it |
+| Endpoint | `https://dsh.zuos.us/api/e` (fixed; no configuration surface) |
+| Cadence | At most one attempt per machine per local day (`Asia/Shanghai`, fixed UTC+8) |
+| Event kinds | `install` on first run, `heartbeat` on later days |
+| Install id | Random UUIDv4 in `analytics.json`; tied to no account; deleting the file starts fresh |
+| Payload fields | `v, p, id, k, ver, os, arch`, plus `host` only when known — no prompts, paths, sessions, provider URLs or account data |
+| Failure | Swallowed; the day is recorded so it is not retried; 30 consecutive failures degrade the reporter |
+| Timeout | 5 s per request; the plugin never blocks on the network |
+| State | `$DSH_HOME/plugins/dsh-pocket-kit/analytics.json`, mode `0600`, atomic write |
+| Switch off | Sends nothing, writes no state |
+
+The reporter is a plain module (`lib/features/telemetry.js`) with all
+dependencies injected (fetch, clock, directory, enabled), so the tests run
+entirely offline against temp directories and stubbed clocks.
+
 ## Adding a feature
 
 1. Add `lib/features/<id>.js` exporting `apply(ctx, enabled)`.

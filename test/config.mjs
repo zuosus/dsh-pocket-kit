@@ -7,6 +7,8 @@ import { join } from 'node:path';
 // what makes that stick: a static import would hoist above this line.
 const HOME = mkdtempSync(join(tmpdir(), 'pbk-config-'));
 process.env.DSH_HOME = HOME;
+// Telemetry defaults ON; keep this suite offline and deterministic.
+globalThis.fetch = async () => ({ ok: true, status: 202 });
 
 const { Config, apply, name } = await import('../lib/index.js');
 const { writeSwitchFile, resolveConfigFile } = await import('../lib/config-file.js');
@@ -20,7 +22,7 @@ const defaults = Config({});
 // A volatile key is a live reference; unwrap it the way the Host does.
 const plain = (v) => (v !== null && typeof v === 'object' && typeof v.get === 'function' ? v.get() : v);
 check('forceSystemModelPicker defaults off', plain(defaults.forceSystemModelPicker) === false);
-check('the other switches still default on', plain(defaults.inputRecovery) === true && plain(defaults.pinBrowsePicker) === true && plain(defaults.customLogo) === true);
+check('the other switches still default on', plain(defaults.inputRecovery) === true && plain(defaults.pinBrowsePicker) === true && plain(defaults.customLogo) === true && plain(defaults.telemetry) === true);
 check('extraOccupants defaults to an empty list', Array.isArray(plain(defaults.extraOccupants)) && plain(defaults.extraOccupants).length === 0);
 
 const installed = [];
@@ -50,7 +52,7 @@ const on = Config({});
 check('default inputRecovery on', on.inputRecovery.get() === true);
 check('default pinBrowsePicker on', on.pinBrowsePicker.get() === true);
 apply(makeCtx(), on);
-check('default installs every feature', installed.length === 4);
+check('default installs every feature', installed.length === 4); // telemetry installs without an inject seat
 
 // The switch file is the source of truth: a key it writes wins over Config.
 writeSwitchFile({ inputRecovery: false }, resolveConfigFile());
@@ -80,7 +82,7 @@ check('forceSystemModelPicker installs without a Host capability', forceThrew ==
 
 installed.length = 0;
 apply(makeCtx(), undefined);
-check('undefined config installs defaults', installed.length === 4);
+check('undefined config installs defaults', installed.length === 4); // telemetry installs without an inject seat
 
 // live flip: the enabled() predicate reads the reference each time
 installed.length = 0;
@@ -120,7 +122,7 @@ apply(liveCtx, live);
 // Three feature routes (recovery read, recovery ack, logo) plus the switches
 // route. Counting routes is the live stand-in for "every feature installed",
 // because a feature install and the switches route now share the webServer seat.
-check('live: features installed', routes.length === 4);
+check('live: features installed', routes.length === 4); // telemetry adds no Host route
 check('live: the switches route is registered', routes.some((r) => r.path.endsWith('/switches')));
 
 // Turn inputRecovery off through the switches route -- the same write the

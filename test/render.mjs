@@ -71,12 +71,12 @@ check('feature description', sectionText.includes('feature.inputRecovery.descrip
 check('new feature label', sectionText.includes('feature.forceSystemModelPicker.label'));
 check('new feature description', sectionText.includes('feature.forceSystemModelPicker.description'));
 check('new feature shows the restart hint', sectionText.includes('restartHint'));
-check('four switch rows', typesOf(section).filter((x) => x === 'Switch').length === 4);
+check('five switch rows', typesOf(section).filter((x) => x === 'Switch').length === 5);
 check('the force-system switch defaults off', flatten(section).filter((n) => typeof n === 'object' && n.type === 'Switch' && n.props.label === 'feature.forceSystemModelPicker.label').every((s) => s.props.checked === false));
 check('the other switches start on', flatten(section).filter((n) => typeof n === 'object' && n.type === 'Switch' && n.props.label !== 'feature.forceSystemModelPicker.label').every((s) => s.props.checked === true));
 
 const offSection = render(FeaturesSection, {
-  useConfig: (sel) => sel({ status: 'ready', writable: true, value: { pinBrowsePicker: false, inputRecovery: false, customLogo: false } }),
+  useConfig: (sel) => sel({ status: 'ready', writable: true, value: { pinBrowsePicker: false, inputRecovery: false, customLogo: false, telemetry: false } }),
   setField: async () => true,
   t,
 });

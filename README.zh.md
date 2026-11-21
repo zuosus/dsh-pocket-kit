@@ -24,6 +24,10 @@ Pocket Kit（口袋工具箱）— 一组彼此独立的 [DeepSeek Harness](http
 
 [![鲸鱼娘 Logo](lib/assets/whale-girl.png)](lib/assets/whale-girl.png)
 
+### 匿名每日运行心跳 —— `telemetry`
+
+每天**最多一次**向 DSH 公共统计接口（`https://dsh.zuos.us/api/e`）发送一条极小的匿名请求，用于统计有多少机器在运行本插件。请求体只包含随机安装 ID、插件 ID/版本、操作系统与架构——绝不包含提示词、文件路径、会话内容、服务提供方地址或账号信息。**默认开启**（可关闭）；在设置页关掉 `telemetry` 开关即停止上报。状态保存在 `$DSH_HOME/plugins/dsh-pocket-kit/analytics.json`；删掉该文件即生成一个新的匿名 ID。网络失败绝不会影响插件本身。
+
 更多细节、HTTP 接口和「工作原理」说明见 [docs/DETAIL.md](docs/DETAIL.md)。
 
 ## 安装
@@ -49,7 +53,7 @@ Pocket Kit（口袋工具箱）— 一组彼此独立的 [DeepSeek Harness](http
 ## 开发
 
 ```sh
-npm test   # 十四个测试套件：host、config、client、render、banner、pin-switch、logo、logo-client、resolve、force-native-host、plugin-dir、store-path、switches、switches-client
+npm test   # 十五个测试套件：host、config、client、render、banner、pin-switch、logo、logo-client、resolve、force-native-host、plugin-dir、store-path、switches、switches-client、telemetry
 ```
 
 新增功能：在 `lib/features/index.js` 中注册，把开关名加入 `lib/config-file.js` 的 `SWITCH_KEYS`，并把文案键加入客户端的字典。详见 [docs/DETAIL.md](docs/DETAIL.md#adding-a-feature)。
