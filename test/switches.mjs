@@ -58,8 +58,9 @@ check('an unset DSH_HOME falls back to ~/.dsh',
 
 // --- every feature switch is known ---------------------------------------
 
-check('all five feature switches are tracked',
-  JSON.stringify(SWITCH_KEYS) === JSON.stringify(['customLogo', 'pinBrowsePicker', 'forceSystemModelPicker', 'inputRecovery', 'telemetry']));
+check('all four feature switches are tracked',
+  JSON.stringify(SWITCH_KEYS) === JSON.stringify(['customLogo', 'pinBrowsePicker', 'inputRecovery', 'telemetry']));
+check('the force-system switch is no longer tracked', SWITCH_KEYS.includes('forceSystemModelPicker') === false);
 
 // --- reading -------------------------------------------------------------
 

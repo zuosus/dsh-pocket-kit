@@ -21,9 +21,9 @@ check('name', name === 'dsh-pocket-kit');
 const defaults = Config({});
 // A volatile key is a live reference; unwrap it the way the Host does.
 const plain = (v) => (v !== null && typeof v === 'object' && typeof v.get === 'function' ? v.get() : v);
-check('forceSystemModelPicker defaults off', plain(defaults.forceSystemModelPicker) === false);
-check('the other switches still default on', plain(defaults.inputRecovery) === true && plain(defaults.pinBrowsePicker) === true && plain(defaults.customLogo) === true && plain(defaults.telemetry) === true);
-check('extraOccupants defaults to an empty list', Array.isArray(plain(defaults.extraOccupants)) && plain(defaults.extraOccupants).length === 0);
+check('the forceSystemModelPicker config key is gone', plain(defaults.forceSystemModelPicker) === undefined);
+check('the remaining switches default on', plain(defaults.inputRecovery) === true && plain(defaults.pinBrowsePicker) === true && plain(defaults.customLogo) === true && plain(defaults.telemetry) === true);
+check('the extraOccupants config key is gone', plain(defaults.extraOccupants) === undefined);
 
 const installed = [];
 const makeCtx = () => ({
@@ -68,17 +68,6 @@ check('Config is still the fallback for a key the file omits', installed.length 
 // The file the off-case wrote must not leak into the cases below: a missing file
 // is the normal state, so remove it rather than leaving an empty mapping behind.
 rmSync(resolveConfigFile(), { force: true });
-
-// The new feature is Host-inert: it must install without throwing and without
-// claiming a Host capability, whether its switch is on or off.
-let forceThrew = false;
-try {
-  apply(makeCtx(), Config({ forceSystemModelPicker: true }));
-  apply(makeCtx(), Config({ forceSystemModelPicker: false }));
-} catch {
-  forceThrew = true;
-}
-check('forceSystemModelPicker installs without a Host capability', forceThrew === false);
 
 installed.length = 0;
 apply(makeCtx(), undefined);

@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Pocket Kit",
-    "description": "A collection of unrelated small features in one plugin, each independently switchable in Settings: recover a user prompt swallowed by a failed turn, pin the workspace directory picker to the in-app browser, replace the sidebar corner logo with the bundled whale-girl artwork, force the composer model picker back to DSH's own system control, and send an anonymous daily usage heartbeat (on by default, opt-out).",
+    "description": "A collection of unrelated small features in one plugin, each independently switchable in Settings: recover a user prompt swallowed by a failed turn, pin the workspace directory picker to the in-app browser, replace the sidebar corner logo with the bundled whale-girl artwork, and send an anonymous daily usage heartbeat (on by default, opt-out).",
     "detail": "docs/DETAIL.md"
   }
 }

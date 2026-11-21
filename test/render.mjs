@@ -68,12 +68,10 @@ check('page title', sectionText.includes('page.title'));
 check('page intro', sectionText.includes('page.intro'));
 check('feature label', sectionText.includes('feature.inputRecovery.label'));
 check('feature description', sectionText.includes('feature.inputRecovery.description'));
-check('new feature label', sectionText.includes('feature.forceSystemModelPicker.label'));
-check('new feature description', sectionText.includes('feature.forceSystemModelPicker.description'));
-check('new feature shows the restart hint', sectionText.includes('restartHint'));
-check('five switch rows', typesOf(section).filter((x) => x === 'Switch').length === 5);
-check('the force-system switch defaults off', flatten(section).filter((n) => typeof n === 'object' && n.type === 'Switch' && n.props.label === 'feature.forceSystemModelPicker.label').every((s) => s.props.checked === false));
-check('the other switches start on', flatten(section).filter((n) => typeof n === 'object' && n.type === 'Switch' && n.props.label !== 'feature.forceSystemModelPicker.label').every((s) => s.props.checked === true));
+check('force-system copy is gone from the page', sectionText.includes('feature.forceSystemModelPicker.label') === false && sectionText.includes('feature.forceSystemModelPicker.description') === false);
+check('pin switch still shows the restart hint', sectionText.includes('restartHint'));
+check('four switch rows', typesOf(section).filter((x) => x === 'Switch').length === 4);
+check('all switches start on', flatten(section).filter((n) => typeof n === 'object' && n.type === 'Switch').every((s) => s.props.checked === true));
 
 const offSection = render(FeaturesSection, {
   useConfig: (sel) => sel({ status: 'ready', writable: true, value: { pinBrowsePicker: false, inputRecovery: false, customLogo: false, telemetry: false } }),

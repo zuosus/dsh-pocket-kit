@@ -3,7 +3,7 @@
 `dsh-pocket-kit` (口袋工具箱) is a **collection of independent small features** for DeepSeek
 Harness, not a single-purpose plugin. Each feature has its own switch on the
 plugin's Settings page (`口袋工具箱` / `Pocket Kit`), and every switch is on
-by default except `forceSystemModelPicker`, which is opt-in.
+by default.
 
 Two parts ship together:
 
@@ -114,7 +114,7 @@ inputRecovery: true
 
 Delete a key to fall back to the default; a hand-edited value takes effect the
 next time a feature reads it (immediately for the live switches, after a restart
-for `pinBrowsePicker` and `forceSystemModelPicker`).
+for `pinBrowsePicker`).
 
 ### `customLogo` — replace the sidebar's corner logo
 
@@ -195,47 +195,6 @@ serves. The switch saves immediately (it lands in the plugin's config file, as
 `pinBrowsePicker: false`) and the Settings row states that a restart applies it.
 The module deliberately keeps no runtime swap: half-applying would break the
 picker for the rest of the session.
-
-### `forceSystemModelPicker` — force the system model picker
-
-The composer's model control is the `conversation.input.model` seat. DSH ships
-its own picker there, but a third-party plugin can shadow it by registering the
-same seat — `dsh-model-flatmap` does so at a negative priority, and
-`dsh-acp-agents` occupies it at the default priority.
-
-**Why this is a Host-side row disable, not a preference write.** The first
-attempt had the Client write the shared `dshmf:mode` localStorage key that a
-replacement reads. That cannot work in the Web GUI:
-
-| Failure | Why |
-|---|---|
-| Port changes every launch | `localStorage` is origin-scoped (scheme + host + **port**), so the key never survives a restart — the next page starts from an empty store |
-| Activation order | A replacement such as `dsh-model-flatmap` activates **before** this package (bundle order) and reads that key during activation, so a write from here always arrives too late |
-| Re-mounting | The replacement reconciles on every slot change and re-registers while its mode is not `native` |
-
-A Loader row has none of those problems: it is decided on the Host at boot, with
-no origin, no storage and no ordering race.
-
-**What it does.** While the switch is on, the Host disables the Loader rows of
-plugins known to occupy the model seat. Disabling a row removes it from the
-composition, so the shipped `ModelSelect` underneath is elected — the system
-control this feature promises.
-
-| Concern | Behaviour |
-|---|---|
-| Default | Off: installing the plugin changes nothing about the picker |
-| On | Disables the occupying rows during Host boot |
-| When it applies | Next DSH start; the Settings row says so |
-| Known occupants | `dsh-model-flatmap` (row `dsh-model-flatmap`), `dsh-acp-agents` (row `acp-agents`) |
-| Unknown occupants | `extraOccupants` in Config takes package names, so a plugin newer than this release can still be named |
-| Identity check | A row is only removed when its package name matches; the row id alone is not trusted, so an unrelated plugin can never be disabled by a colliding id |
-| Missing row / loader | Skipped, never an error: this feature must not be able to fail a profile boot |
-| Host half | Disables rows; there is no Client-side state |
-
-**Disabling ACP also disables ACP delegation.** `dsh-acp-agents` provides the
-`acp_delegate` tool and the ACP providers in addition to its model control. A
-Loader row is all-or-nothing, so the Settings copy states this trade-off rather
-than hiding it.
 
 ### `telemetry` — anonymous daily usage heartbeat
 

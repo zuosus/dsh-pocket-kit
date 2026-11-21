@@ -28,8 +28,9 @@ const check = (name, ok) => {
   else { fail += 1; console.log('  FAIL ' + name); }
 };
 
-check('registry lists every feature', FEATURES.map((f) => f.id).join(',') === 'customLogo,pinBrowsePicker,forceSystemModelPicker,inputRecovery,telemetry');
+check('registry lists every feature', FEATURES.map((f) => f.id).join(',') === 'customLogo,pinBrowsePicker,inputRecovery,telemetry');
 check('pin feature is always installed', FEATURES.find((f) => f.id === 'pinBrowsePicker')?.always === true);
+check('the force-system-model-picker feature is gone', FEATURES.some((f) => f.id === 'forceSystemModelPicker') === false);
 
 const listeners = [];
 const routes = [];

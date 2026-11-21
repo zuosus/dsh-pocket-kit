@@ -2,7 +2,7 @@
 
 [English](README.md) · 简体中文
 
-Pocket Kit（口袋工具箱）— 一组彼此独立的 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 小功能，每个功能都能在插件设置页单独开关（除模型选择器覆盖为需手动开启外，默认全部开启）。
+Pocket Kit（口袋工具箱）— 一组彼此独立的 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 小功能，每个功能都能在插件设置页单独开关（默认全部开启）。
 
 ![Pocket Kit 图标](icon.svg)
 
@@ -53,7 +53,7 @@ Pocket Kit（口袋工具箱）— 一组彼此独立的 [DeepSeek Harness](http
 ## 开发
 
 ```sh
-npm test   # 十五个测试套件：host、config、client、render、banner、pin-switch、logo、logo-client、resolve、force-native-host、plugin-dir、store-path、switches、switches-client、telemetry
+npm test   # 十四个测试套件：host、config、client、render、banner、pin-switch、logo、logo-client、resolve、plugin-dir、store-path、switches、switches-client、telemetry
 ```
 
 新增功能：在 `lib/features/index.js` 中注册，把开关名加入 `lib/config-file.js` 的 `SWITCH_KEYS`，并把文案键加入客户端的字典。详见 [docs/DETAIL.md](docs/DETAIL.md#adding-a-feature)。
