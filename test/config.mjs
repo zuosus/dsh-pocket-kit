@@ -56,27 +56,27 @@ apply(makeCtx(), on);
 // which is off but `always` (its route checks the switch per request and answers
 // 404 while off). Its Settings row is restart-scoped; that is a UI promise, not
 // a reason to skip installing the route at boot.
-check('default installs every feature', installed.length === 5); // telemetry installs without an inject seat
+check('default installs every feature', installed.length === 6); // TEMP DIAGNOSTIC: 5 + applyDiag
 check('deleteSession installs while its switch is off', on.deleteSession.get() === false);
 
 // The switch file is the source of truth: a key it writes wins over Config.
 writeSwitchFile({ inputRecovery: false }, resolveConfigFile());
 installed.length = 0;
 apply(makeCtx(), Config({ inputRecovery: true }));
-check('the switch file beats a Config that says on', installed.length === 4);
+check('the switch file beats a Config that says on', installed.length === 5); // TEMP DIAGNOSTIC: 4 + applyDiag
 
 // A key the file does not mention still falls back to the patch.
 writeSwitchFile({}, resolveConfigFile());
 installed.length = 0;
 apply(makeCtx(), Config({ inputRecovery: false }));
-check('Config is still the fallback for a key the file omits', installed.length === 4);
+check('Config is still the fallback for a key the file omits', installed.length === 5); // TEMP DIAGNOSTIC: 4 + applyDiag
 // The file the off-case wrote must not leak into the cases below: a missing file
 // is the normal state, so remove it rather than leaving an empty mapping behind.
 rmSync(resolveConfigFile(), { force: true });
 
 installed.length = 0;
 apply(makeCtx(), undefined);
-check('undefined config installs defaults', installed.length === 5); // telemetry installs without an inject seat
+check('undefined config installs defaults', installed.length === 6); // TEMP DIAGNOSTIC: 5 + applyDiag
 
 // live flip: the enabled() predicate reads the reference each time
 installed.length = 0;
@@ -117,7 +117,7 @@ apply(liveCtx, live);
 // the switches route. Counting routes is the live stand-in for "every feature
 // installed", because a feature install and the switches route now share the
 // webServer seat.
-check('live: features installed', routes.length === 5); // telemetry adds no Host route
+check('live: features installed', routes.length === 6); // TEMP DIAGNOSTIC: 5 + diag route
 check('live: the session-delete route is registered', routes.some((r) => r.path.endsWith('/session-delete')));
 check('live: the switches route is registered', routes.some((r) => r.path.endsWith('/switches')));
 
