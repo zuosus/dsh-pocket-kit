@@ -265,13 +265,22 @@ by matching row titles in the DOM) and clicking it never switches the
 conversation. The row is styled from the same token the shell uses for its own
 destructive rows, `--dsw-alias-state-error-primary`.
 
-**Why a single dialog.** The click on the red row has already named the exact
-Session; the dialog restates that name, says in words that nothing survives,
-and the red Delete button is itself the confirmation — one click performs the
-delete. An earlier build asked for a ticked acknowledgement plus a second
-yes/no, and that was retired as ceremony the user did not want: the danger is
-carried by the opt-in switch, the red styling and the dialog's wording. The
-dialog is `tone: "warning"`.
+**Why a single, anchored card.** The click on the red row has already named
+the exact Session; the card restates that name, says in words that nothing
+survives, and its red Delete button is itself the confirmation. It is not a
+centered host `Modal` but a `position: fixed` card placed beside the row's
+rectangle (captured from the click event and carried on the shared request),
+painted with the shell's own popup tokens (`--dsw-menu-surface-fill`,
+`--dsw-shadow-lv3`) so it reads as the menu's sibling. Near the right edge it
+flips to the row's other side; the viewport is clamped by the placement
+function and, because the fixed height estimate can undershoot long failure
+text, corrected once after mount. The card takes focus on mount and answers
+Enter itself — deliberately not via focusing the host Button, whose ref
+forwarding is not a documented contract — while Escape and any pointerdown
+outside dismiss it (neither works while a delete is in flight). An earlier
+build asked for a ticked acknowledgement plus a second yes/no, retired as
+ceremony the user did not want; the danger is carried by the opt-in switch,
+the red styling and the card's wording.
 
 **The deletion chain**, in the order the Host runs it:
 

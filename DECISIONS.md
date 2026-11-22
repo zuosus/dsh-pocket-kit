@@ -1,5 +1,21 @@
 <!-- APPEND-ONLY LOG: 新条目插入到此行之后 -->
 
+## DEC-008 — 2026-11-23 — 删除确认改为就地锚定卡片，Enter 即确认
+
+背景：用户反馈居中 Modal 要把鼠标移到窗口中央点按钮，浪费移动时间；希望就地显示并用 Enter 直接确认。
+
+决策：
+- 确认 UI 不再使用宿主 `Modal`，改为自绘 `position:fixed` 小卡片（320px，宿主浮层 token `--dsw-menu-surface-fill` / `--dsw-shadow-lv3` / `--dsw-radius-panel`），仍注册在 `shell.overlay`。
+- 菜单行点击时从 `event.currentTarget.getBoundingClientRect()` 取矩形放进共享 request 的 `anchor`；定位函数优先放在行右侧，贴右缘翻到左侧，出下缘则上移；挂载后用真实高度做一次溢出校正（高度估计值可能因错误文案变长而偏小）。
+- 键盘：卡片 `tabIndex:-1` + 挂载即 focus，onKeyDown 处理 Enter（target 是卡片本身时 preventDefault 并确认）与 Escape；不依赖宿主 Button 是否转发 ref。点击卡片外（pointerdown capture）关闭；busy 时一切关闭操作失效。
+- 无 anchor（如键盘触发或测量失败）时退回居中。
+- 测试先行改写：记录矩形、卡片位置与翻转、Enter/Escape/Cancel 行为；套件 54 项全绿后再同步 README 双语与 DETAIL。
+
+理由：确认语义不变（仍需一次明确确认），但把「确认」的物理成本降到零移动 + 一次按键。
+
+取代: DEC-007 中「宿主 Modal 居中弹窗」的载体形态（单步确认、红色按钮即确认等决策不变）。
+
+
 ## DEC-007 — 2026-11-23 — 删除会话确认简化为单步，并修复导致弹窗不出现的 hook 顺序缺陷
 
 背景：DEC-005 的两步确认（勾选知晓 + 再点「删除」）在真机点击后弹窗根本不出现——菜单关闭、无报错、无删除。插桩诊断定位到真正原因不是两步设计本身，而是弹窗组件里 `confirm = useCallback` 写在「无 request 就 return null」的守卫之后：挂载时（无 request）跑 9 个 hook，点击后（有 request）要跑 10 个，React hook 数量校验失败，slot 的 error boundary 静默丢弃了整个 overlay 参与者。

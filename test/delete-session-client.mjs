@@ -102,7 +102,7 @@ const byType = (nodes, type) => nodes.find((node) => typeof node === 'object' &&
 // --- the bundle ---------------------------------------------------------
 
 let captured = null;
-globalThis.window = { __ModuleLoader__: { load: (spec) => { captured = spec; } } };
+globalThis.window = { __ModuleLoader__: { load: (spec) => { captured = spec; } }, innerWidth: 1200, innerHeight: 800 };
 new Function('window', readFileSync(new URL('../lib/client.js', import.meta.url).pathname, 'utf8'))(globalThis.window);
 const mod = captured.factory((id) => (id === 'react' ? React : primitives));
 const { DeleteSessionMenuItem, DeleteSessionDialog, deleteRequest, resetSwitchCache } = {
@@ -174,22 +174,34 @@ check('deleteSession is restart-scoped like the picker', feature?.restart === tr
   check('the request carries the display title', deleteRequest.value?.title === 'Target');
 }
 
+{
+  // The confirmation pops up next to the row, so the click must hand over the
+  // row's viewport rectangle.
+  deleteRequest.set(null);
+  const rect = { left: 240, right: 420, top: 300, bottom: 324 };
+  const nodes = render(DeleteSessionMenuItem, {
+    sessionId: 's7b', displayTitle: 'Anchor', useMenuOpenState: () => [true, () => {}], enabled: true, t,
+  });
+  const row = nodes.find((node) => typeof node === 'object' && node.props?.role === 'menuitem');
+  row.props.onClick({ currentTarget: { getBoundingClientRect: () => rect } });
+  check('the request records the clicked row rectangle',
+    deleteRequest.value?.anchor?.left === 240 && deleteRequest.value?.anchor?.bottom === 324);
+  deleteRequest.set(null);
+}
+
 // --- the confirmation dialog -------------------------------------------
 
 {
-  deleteRequest.set({ sessionId: 's9', title: 'Dangerous', running: true });
+  deleteRequest.set({ sessionId: 's9', title: 'Dangerous', running: true, anchor: { left: 240, right: 420, top: 300, bottom: 324 } });
   const nodes = render(DeleteSessionDialog, { t });
-  const modal = byType(nodes, 'Modal');
-  check('the dialog is a Modal', modal !== undefined);
-  check('the dialog is open', modal?.props?.open === true);
-  check('the dialog is a warning', modal?.props?.tone === 'warning');
-  check('the dialog names the session', textOf(nodes).includes('Dangerous'));
+  const card = flatten(nodes).find((node) => typeof node === 'object' && String(node.props?.className ?? '').includes('pbp-deleteCard'));
+  check('the confirmation is an in-place card, not a centered Modal', card !== undefined && byType(nodes, 'Modal') === undefined);
+  check('the card is fixed-positioned near the row', card?.props?.style?.position === 'fixed' && String(card?.props?.style?.left).startsWith('428'));
+  check('the card is an alert dialog', card?.props?.role === 'alertdialog');
+  check('the dialog asks before it destroys', textOf(nodes).includes('deleteSession.title'));
+  check('the dialog names the session', textOf(nodes).includes('deleteSession.body:Dangerous'));
   check('a running session is called out', textOf(nodes).includes('deleteSession.running'));
   check('the warning states no undo', textOf(nodes).includes('deleteSession.warning'));
-  // One step only: no checkbox gate, no second dialog, the red button itself
-  // is the confirmation.
-  check('no acknowledgement checkbox', flatten(nodes).some((node) => typeof node === 'object' && node.props?.type === 'checkbox') === false);
-  check('no continue step exists', textOf(nodes).includes('deleteSession.ack') === false && textOf(nodes).includes('deleteSession.finalTitle') === false);
 
   const buttons = flatten(nodes).filter((node) => typeof node === 'object' && node.type === 'Button');
   check('the dialog offers cancel', buttons.some((button) => labelOf(button).includes('deleteSession.cancel')));
@@ -197,6 +209,37 @@ check('deleteSession is restart-scoped like the picker', feature?.restart === tr
   check('the delete button is offered immediately', del !== undefined);
   check('the delete button is dangerous', String(del?.props?.className).includes('pbp-dangerAction'));
   check('the delete button needs no prior step', del?.props?.disabled === false);
+
+  // Right edge: the card flips to the left of the row instead of overflowing.
+  deleteRequest.set({ sessionId: 's9r', title: 'Edge', anchor: { left: 1050, right: 1190, top: 100, bottom: 124 } });
+  const flipped = render(DeleteSessionDialog, { t })
+    .find((node) => typeof node === 'object' && String(node.props?.className ?? '').includes('pbp-deleteCard'));
+  check('a row at the right edge flips the card to its left', Number(String(flipped?.props?.style?.left).replace('px', '')) < 1050);
+
+  // Keyboard: the card takes focus itself and Enter confirms through the card
+  // handler, so the flow does not depend on the host Button forwarding a ref.
+  const posts = [];
+  globalThis.fetch = async (url, init) => { posts.push(init?.body ?? ''); return { ok: true, status: 200, json: async () => ({ ok: true }) }; };
+  deleteRequest.set({ sessionId: 's9k', title: 'Keys', anchor: { left: 240, right: 420, top: 300, bottom: 324 } });
+  const keyNodes = render(DeleteSessionDialog, { t });
+  const keyCard = keyNodes.find((node) => typeof node === 'object' && String(node.props?.className ?? '').includes('pbp-deleteCard'));
+  check('the card can take focus', keyCard?.props?.tabIndex === -1 && keyCard?.props?.ref !== undefined);
+  check('the card handles the keyboard', typeof keyCard?.props?.onKeyDown === 'function');
+  keyCard.props.ref.current = keyCard; // stand in for React attaching the ref
+  keyCard.props.onKeyDown({ key: 'Enter', target: keyCard, preventDefault: () => {} });
+  await flush();
+  check('Enter on the card confirms', posts.some((body) => body.includes('s9k')));
+  deleteRequest.set({ sessionId: 's9e', title: 'Esc', anchor: { left: 240, right: 420, top: 300, bottom: 324 } });
+  const escCard = render(DeleteSessionDialog, { t })
+    .find((node) => typeof node === 'object' && String(node.props?.className ?? '').includes('pbp-deleteCard'));
+  escCard.props.ref.current = escCard;
+  escCard.props.onKeyDown({ key: 'Escape', target: escCard, preventDefault: () => {} });
+  check('Escape closes the confirmation', deleteRequest.value === null);
+  globalThis.fetch = async () => { throw new Error('no POST expected'); };
+  deleteRequest.set({ sessionId: 's9c', title: 'Nope', anchor: { left: 240, right: 420, top: 300, bottom: 324 } });
+  const cancelBtn = buttonsOf(render(DeleteSessionDialog, { t })).find((b) => labelOf(b).includes('deleteSession.cancel'));
+  cancelBtn.props.onClick();
+  check('Cancel closes without deleting', deleteRequest.value === null);
 }
 
 {
