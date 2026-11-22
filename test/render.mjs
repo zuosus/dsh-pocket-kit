@@ -70,8 +70,17 @@ check('feature label', sectionText.includes('feature.inputRecovery.label'));
 check('feature description', sectionText.includes('feature.inputRecovery.description'));
 check('force-system copy is gone from the page', sectionText.includes('feature.forceSystemModelPicker.label') === false && sectionText.includes('feature.forceSystemModelPicker.description') === false);
 check('pin switch still shows the restart hint', sectionText.includes('restartHint'));
-check('four switch rows', typesOf(section).filter((x) => x === 'Switch').length === 4);
-check('all switches start on', flatten(section).filter((n) => typeof n === 'object' && n.type === 'Switch').every((s) => s.props.checked === true));
+check('five switch rows', typesOf(section).filter((x) => x === 'Switch').length === 5);
+// Every default-on feature starts on; `deleteSession` is the one opt-in switch,
+// so it starts OFF even when the values object says nothing about it.
+const starts = Object.fromEntries(flatten(section)
+  .filter((n) => typeof n === 'object' && n.type === 'Switch')
+  .map((s) => [s.props.label, s.props.checked]));
+check('every default-on switch starts on', Object.entries(starts)
+  .filter(([label]) => label !== 'feature.deleteSession.label')
+  .every(([, checked]) => checked === true));
+check('the opt-in delete switch starts off', starts['feature.deleteSession.label'] === false);
+check('the opt-in switch explains itself', sectionText.includes('feature.deleteSession.description'));
 
 const offSection = render(FeaturesSection, {
   useConfig: (sel) => sel({ status: 'ready', writable: true, value: { pinBrowsePicker: false, inputRecovery: false, customLogo: false, telemetry: false } }),

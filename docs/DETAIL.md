@@ -3,7 +3,7 @@
 `dsh-pocket-kit` (口袋工具箱) is a **collection of independent small features** for DeepSeek
 Harness, not a single-purpose plugin. Each feature has its own switch on the
 plugin's Settings page (`口袋工具箱` / `Pocket Kit`), and every switch is on
-by default.
+by default — except `deleteSession`, which is opt-in because it destroys data.
 
 Two parts ship together:
 
@@ -110,6 +110,7 @@ empty after a restart and the switches would silently reset.
 # $DSH_HOME/plugins/dsh-pocket-kit/config.yaml
 customLogo: false
 inputRecovery: true
+deleteSession: true   # opt-in: permanent deletion has no undo
 ```
 
 Delete a key to fall back to the default; a hand-edited value takes effect the
@@ -222,6 +223,91 @@ serves. The switch saves immediately (it lands in the plugin's config file, as
 The module deliberately keeps no runtime swap: half-applying would break the
 picker for the rest of the session.
 
+### `deleteSession` — permanent deletion, behind two confirmations
+
+DSH can archive a Session but never delete one. `dsh-session-persistence` says
+so in its own README ("pruning stored sessions is out-of-band backend
+maintenance"), the Workspace registry's `delete` removes a registration and
+keeps every log, and ui-workspace documents "**No Session deletion**". Archiving
+only hides a row, so a Session — or a corrupt one that cannot be opened — stays
+on disk forever.
+
+This feature adds the missing capability, **off by default**: it is the only
+switch here whose subject cannot be undone.
+
+| Part | Surface |
+|---|---|
+| Client entry | `sidebar.workspaces.session.menu.item`, id `dsh-pocket-kit/delete-session`, order 400 (between Fork 300 and Copy ID 450) |
+| Client dialog | `shell.overlay`, id `dsh-pocket-kit/delete-session-confirm` |
+| Host route | `POST /dsh-pocket-kit/session-delete` `{ sessionId }` |
+
+The Host half is split by responsibility: `session-files.js` reproduces the
+backend's path encoding and removes directories, `session-stores.js` owns the
+Session store / projection cache / Workspace registry hops, and
+`delete-session.js` is the route plus the deletion policy. The Client half
+cannot be split — `dsh.client` serves one artifact and `require()` inside the
+factory resolves only module-table entries, never a relative path — so its
+regions are the unit of navigation.
+
+**Why the legacy slot, not a context-menu action.** The structured
+`ctx.contextMenus` form is data-only (`{ id, label, danger, run }`); it can run
+a callback but cannot open a dialog of ours, and its `run` would have to delete
+immediately. The legacy `sidebar.workspaces.session.menu.item` seat hands the
+entry the row's `sessionId`, `displayTitle` and the menu's own dismiss setter,
+so the item needs no DOM inspection (a shipped sibling plugin patches the menu
+by matching row titles in the DOM) and clicking it never switches the
+conversation. The row is styled from the same token the shell uses for its own
+destructive rows, `--dsw-alias-state-error-primary`.
+
+**Why two steps.** The menu sits one keystroke from Rename, and a single
+dialog is dismissed by reflex. Step one requires ticking an acknowledgement
+(the confirm button is disabled until then); step two is a plain yes/no that
+performs the delete. Both dialogs are `tone: "warning"`, and the destructive
+button is red in both.
+
+**The deletion chain**, in the order the Host runs it:
+
+| Step | Why this order |
+|---|---|
+| 1. Cancel a running Agent, wait for it to converge (bounded, 5 s) | A live turn's closing batch would otherwise land after the files are gone |
+| 2. Flush the live Session, then detach it from the Session store | Flushing first means the dispose-time drain has nothing left to write; detaching through the store's own teardown still emits `session/disposed` |
+| 3. Remove the session **directory**, for every id spelling, and confirm it is gone | Deleting the whole directory also drops `session.lock`, and removing only the log would let the backend's append path re-create a headerless file. The remove-then-recheck loop (4 passes) outlasts a teardown that re-creates one |
+| 4. Drop the projection-cache row | It is only a cache; a failure here is reported, never fatal |
+| 5. Drop the Workspace accounting: membership, pin, archive | Last on purpose — `sessionIds` membership is what places a row under its project, so detaching before the files are gone is exactly how a half-deleted Session falls out of its group into "Ungrouped" |
+
+A Session counts as "not found" (404) only when *none* of the three stores had
+anything to remove, so a retry of an already-deleted Session is honest rather
+than silent.
+
+**Finding the files.** There is no deletion API to call, so the paths are
+reproduced from the backend's own encoding
+(`dsh-session-persistence-jsonl/src/format.ts`): `encodeSegment` (injective
+`~XXXX` escaping, `.`/`..` spelled out) and the project directory
+`--<slug>--`. The project slug is lossy, so `session-files.js` never *builds*
+one from a cwd: it scans the root's project directories for the encoded id.
+When the persistence backend is mounted, its `stat(id).location.path` is used
+first, because that answer cannot disagree with the backend.
+
+Session ids are refused unless they match `^[A-Za-z0-9._-]+$` — an allowlist,
+not a blocklist, because the id is about to name a directory that gets deleted
+recursively. Both id spellings (`<uuid>` and `session-<uuid>`) are cleaned,
+because the log directory is keyed by the exact id while the cache and the
+registry may carry either.
+
+**What the user sees afterwards.** A deleted log is simply absent from the next
+Host listing, but nothing pushes a removal for a Session that was not live, so
+the page calls `ctx.sessions.refresh()`. When the deleted Session was the one
+on screen the main view moves to a surviving Session, or to a blank one when
+none survived — the shell keeps rendering the current selection even after its
+row is gone.
+
+**Known residue**, all harmless: the registry's in-memory header index and the
+SQLite search index keep the id until a restart or their next reconcile, and
+`session_projcache/sessions/<id>.json` is orphaned but identity-checked on
+read. No supported upstream API exists, so this feature deliberately uses the
+narrowest internals it can (`sessionPersistence.stat`, `sessions.detachEntered`,
+`Workspace.detachSession`) and degrades when a seat is absent.
+
 ### `telemetry` — anonymous daily usage heartbeat
 
 How many machines run Pocket Kit? npm downloads cannot answer (CI, mirrors and
@@ -261,6 +347,12 @@ entirely offline against temp directories and stubbed clocks.
      yourFeature: z.boolean().default(true).volatile(),
    })
    ```
+
+   A feature that must not run unless the user asks for it also sets
+   `defaultOn: false` on its `FEATURES` row (Host) and `defaultOn: false` on its
+   Settings row (Client); `deleteSession` is the one example. Add `always: true`
+   as well when the feature's route should answer 404 rather than not exist, so
+   the opt-in takes effect without a restart.
 
 
 The Settings page picks the new switch up from the Config schema, so nothing in

@@ -1,0 +1,366 @@
+/**
+ * The client half of the opt-in `deleteSession` feature: one red menu row on a
+ * Session, a two-step confirmation dialog in the frame-wide overlay, and the
+ * Host POST that does the actual deletion.
+ *
+ * Written before the implementation, following the repo's test-first rule: the
+ * assertions below fail while no menu entry and no dialog exist, never on a
+ * syntax error. `fetch` is stubbed, so nothing touches a real Host.
+ */
+
+import { readFileSync } from 'node:fs';
+
+let pass = 0;
+let fail = 0;
+const check = (name, ok) => {
+  if (ok) { pass += 1; console.log('  ok  ' + name); }
+  else { fail += 1; console.log('  FAIL ' + name); }
+};
+
+// --- React stand-in -----------------------------------------------------
+
+let hookIndex = 0;
+let hookStore = [];
+const React = {
+  createElement: (type, props, ...children) => ({ type, props: props ?? {}, children: children.flat() }),
+  Fragment: 'Fragment',
+  useState(init) {
+    const slot = hookIndex++;
+    if (!(slot in hookStore)) hookStore[slot] = typeof init === 'function' ? init() : init;
+    return [hookStore[slot], (next) => { hookStore[slot] = typeof next === 'function' ? next(hookStore[slot]) : next; }];
+  },
+  useEffect() {},
+  useCallback: (fn) => fn,
+  useMemo: (fn) => fn(),
+  useRef: (value) => ({ current: value }),
+};
+
+const primitives = {
+  Switch: 'Switch',
+  Button: 'Button',
+  Modal: 'Modal',
+  IconTrashOutlineRegular: 'IconTrashOutlineRegular',
+  FishLogo: 'FishLogo',
+  FISH_LOGO_PATH: 'M0 0',
+  FISH_LOGO_VIEWBOX: { width: 24, height: 18 },
+};
+
+const flatten = (node, out = [], depth = 0) => {
+  if (node === null || node === undefined || depth > 14) return out;
+  if (Array.isArray(node)) { for (const child of node) flatten(child, out, depth); return out; }
+  if (typeof node !== 'object') { out.push(String(node)); return out; }
+  if (typeof node.type === 'function') {
+    const saved = [hookIndex, hookStore];
+    hookIndex = 0;
+    hookStore = [];
+    const rendered = node.type(node.props);
+    [hookIndex, hookStore] = saved;
+    return flatten(rendered, out, depth + 1);
+  }
+  out.push(node);
+  flatten(node.children, out, depth + 1);
+  // `footer` and friends arrive as array props, not children.
+  for (const value of Object.values(node.props ?? {})) {
+    if (Array.isArray(value)) flatten(value, out, depth + 1);
+  }
+  return out;
+};
+const render = (component, props) => { hookIndex = 0; hookStore = []; return flatten(component(props)); };
+/**
+ * Mount one component and keep its hook slots between renders, the way React
+ * does: a state setter persists, and the next render reads the new value.
+ */
+const mount = (component, props) => {
+  hookIndex = 0;
+  hookStore = [];
+  return {
+    get nodes() { return flatten(component(props)); },
+    render() { hookIndex = 0; return flatten(component(props)); },
+    rewind() { hookIndex = 0; },
+  };
+};
+const buttonsOf = (nodes) => nodes.filter((node) => typeof node === 'object' && node.type === 'Button');
+/** Let pending promises (the POST, then the state updates) settle. */
+const flush = async (times = 8) => { for (let index = 0; index < times; index += 1) await Promise.resolve(); };
+/** The visible label of one component node. */
+const labelOf = (node) => textOf(flatten([node]));
+const textOf = (nodes) => nodes.filter((node) => typeof node === 'string').join(' ');
+const byType = (nodes, type) => nodes.find((node) => typeof node === 'object' && node.type === type);
+
+// --- the bundle ---------------------------------------------------------
+
+let captured = null;
+globalThis.window = { __ModuleLoader__: { load: (spec) => { captured = spec; } } };
+new Function('window', readFileSync(new URL('../lib/client.js', import.meta.url).pathname, 'utf8'))(globalThis.window);
+const mod = captured.factory((id) => (id === 'react' ? React : primitives));
+const { DeleteSessionMenuItem, DeleteSessionDialog, deleteRequest, resetSwitchCache } = {
+  ...mod.__test,
+  resetSwitchCache: mod.__test.resetSwitchCache,
+};
+
+const t = (key, params) => (params?.title !== undefined ? key + ':' + params.title
+  : params?.reason !== undefined ? key + ':' + params.reason : key);
+
+// --- the switch ---------------------------------------------------------
+
+check('the delete route is namespaced', mod.DELETE_PATH === '/dsh-pocket-kit/session-delete');
+const feature = mod.FEATURES.find((entry) => entry.id === 'deleteSession');
+check('deleteSession is a feature', feature !== undefined);
+check('deleteSession is opt-in (default off)', feature?.defaultOn === false);
+check('deleteSession needs no restart', feature?.restart !== true);
+
+// --- the menu row -------------------------------------------------------
+
+{
+  const nodes = render(DeleteSessionMenuItem, {
+    sessionId: 's1', displayTitle: 'A talk', useMenuOpenState: () => [true, () => {}], enabled: true, t,
+  });
+  const row = nodes.find((node) => typeof node === 'object' && node.props?.role === 'menuitem');
+  check('the menu row is a menuitem button', row?.type === 'button');
+  check('the row is styled as dangerous', String(row?.props?.className).includes('pbp-dangerItem'));
+  check('the row carries the trash glyph', flatten([row]).some((node) => typeof node === 'object' && node.type === 'IconTrashOutlineRegular'));
+  check('the row is labelled', textOf(nodes).includes('deleteSession.menu'));
+}
+
+{
+  const nodes = render(DeleteSessionMenuItem, { sessionId: 's1', displayTitle: 'A talk', enabled: false, t });
+  check('the row disappears while the switch is off', nodes.length === 0);
+}
+
+{
+  let closed = null;
+  deleteRequest.set(null);
+  const nodes = render(DeleteSessionMenuItem, {
+    sessionId: 's7', displayTitle: 'Target', useMenuOpenState: () => [true, (next) => { closed = next; }], enabled: true, t,
+  });
+  const row = nodes.find((node) => typeof node === 'object' && node.props?.role === 'menuitem');
+  row.props.onClick();
+  check('clicking the row closes the menu', closed === false);
+  check('clicking the row opens the dialog for that session', deleteRequest.value?.sessionId === 's7');
+  check('the request carries the display title', deleteRequest.value?.title === 'Target');
+}
+
+// --- the confirmation dialog -------------------------------------------
+
+{
+  deleteRequest.set({ sessionId: 's9', title: 'Dangerous', running: true });
+  const nodes = render(DeleteSessionDialog, { t });
+  const modal = byType(nodes, 'Modal');
+  check('the dialog is a Modal', modal !== undefined);
+  check('the dialog is open', modal?.props?.open === true);
+  check('the dialog is a warning', modal?.props?.tone === 'warning');
+  check('the dialog names the session', textOf(nodes).includes('Dangerous'));
+  check('a running session is called out', textOf(nodes).includes('deleteSession.running'));
+  check('the warning is repeated', textOf(nodes).includes('deleteSession.warning'));
+  check('the first step asks for an acknowledgement', flatten(nodes).some((node) => typeof node === 'object' && node.props?.type === 'checkbox'));
+  check('the acknowledgement has its own sentence', textOf(nodes).includes('deleteSession.ack'));
+  check('the body copy is not repeated as the acknowledgement', nodes.filter((node) => node === 'deleteSession.body:X').length === 0);
+
+  const buttons = flatten(nodes).filter((node) => typeof node === 'object' && node.type === 'Button');
+  check('the dialog offers cancel', buttons.some((button) => labelOf(button).includes('deleteSession.cancel')));
+  const next = buttons.find((button) => labelOf(button).includes('deleteSession.confirm'));
+  check('the dialog offers a continue step', next !== undefined);
+  check('the continue step is dangerous', String(next?.props?.className).includes('pbp-dangerAction'));
+  check('the continue step is disabled until acknowledged', next?.props?.disabled === true);
+  check('the delete is not offered in the first step', !buttons.some((button) => labelOf(button).includes('deleteSession.final')));
+}
+
+{
+  deleteRequest.set(null);
+  check('no request renders no dialog', render(DeleteSessionDialog, { t }).length === 0);
+}
+
+// --- the POST -----------------------------------------------------------
+
+{
+  const calls = [];
+  globalThis.fetch = async (url, init) => {
+    calls.push({ url, init });
+    return { ok: true, status: 200, json: async () => ({ ok: true, sessionId: 's9' }) };
+  };
+  deleteRequest.set({ sessionId: 's9', title: 'Dangerous' });
+  const dialog = mount(DeleteSessionDialog, { t });
+  const first = dialog.render();
+  // Tick the acknowledgement through the real control, then continue.
+  const checkbox = first.find((node) => typeof node === 'object' && node.props?.type === 'checkbox');
+  checkbox.props.onChange({ target: { checked: true } });
+  const acknowledgedView = dialog.render();
+  const next = buttonsOf(acknowledgedView).find((button) => labelOf(button).includes('deleteSession.confirm'));
+  check('the continue step unlocks once acknowledged', next?.props?.disabled === false);
+  next.props.onClick();
+  const stage2 = dialog.render();
+  const modal = byType(stage2, 'Modal');
+  check('the second step repeats the confirmation title', modal?.props?.title === 'deleteSession.finalTitle');
+  const final = buttonsOf(stage2).find((button) => labelOf(button).includes('deleteSession.final'));
+  check('the second step offers the actual delete', final !== undefined);
+  final.props.onClick();
+  await flush();
+  const post = calls.find((call) => call.url === '/dsh-pocket-kit/session-delete');
+  check('the delete POSTs to the Host route', post?.init?.method === 'POST');
+  check('the POST names the session', JSON.parse(post?.init?.body ?? '{}').sessionId === 's9');
+  check('a successful delete closes the dialog', deleteRequest.value === null);
+}
+
+{
+  globalThis.fetch = async () => ({ ok: false, status: 500, json: async () => ({ error: 'boom' }) });
+  deleteRequest.set({ sessionId: 's9', title: 'Dangerous' });
+  const dialog = mount(DeleteSessionDialog, { t });
+  const first = dialog.render();
+  first.find((node) => typeof node === 'object' && node.props?.type === 'checkbox')
+    .props.onChange({ target: { checked: true } });
+  buttonsOf(dialog.render()).find((button) => labelOf(button).includes('deleteSession.confirm')).props.onClick();
+  const final = buttonsOf(dialog.render()).find((button) => labelOf(button).includes('deleteSession.final'));
+  final.props.onClick();
+  await flush();
+  const after = dialog.render();
+  check('a refused delete keeps the dialog open', deleteRequest.value?.sessionId === 's9');
+  check('a refused delete surfaces the reason', textOf(after).includes('deleteSession.failed:boom'));
+}
+
+// --- post-delete navigation --------------------------------------------
+
+{
+  const opened = [];
+  const started = [];
+  resetSwitchCache();
+  const ctx = {
+    effect: (fn) => fn(),
+    sessions: {
+      list: {
+        getSnapshot: () => ({
+          ids: ['s9', 's10'],
+          byId: {
+            s9: { id: 's9', running: false, retainedBy: { mainView: 1 } },
+            s10: { id: 's10', running: false, retainedBy: {} },
+          },
+          phase: 'ready',
+        }),
+      },
+      refresh: async () => {},
+    },
+    uiWorkspace: {
+      openSession: (id) => opened.push(id),
+      startSession: () => started.push(true),
+    },
+    slots: { inject() {}, register: () => () => {} },
+    locale: { register: () => () => {}, bind: () => t },
+    configForms: { whileServed: (namespaces, body) => body() },
+  };
+  globalThis.fetch = async () => ({ ok: true, status: 200, json: async () => ({ ok: true }) });
+  mod.apply(ctx);
+  deleteRequest.set({ sessionId: 's9', title: 'Current' });
+  const dialog = mount(DeleteSessionDialog, { t });
+  dialog.render().find((node) => typeof node === 'object' && node.props?.type === 'checkbox')
+    .props.onChange({ target: { checked: true } });
+  buttonsOf(dialog.render()).find((button) => labelOf(button).includes('deleteSession.confirm')).props.onClick();
+  buttonsOf(dialog.render()).find((button) => labelOf(button).includes('deleteSession.final')).props.onClick();
+  await flush(20);
+  check('deleting the open session moves to a survivor', opened.includes('s10'));
+  check('the open session is not reopened', opened.includes('s9') === false);
+  deleteRequest.set(null);
+}
+
+{
+  const opened = [];
+  const started = [];
+  resetSwitchCache();
+  const ctx = {
+    effect: (fn) => fn(),
+    sessions: {
+      list: {
+        getSnapshot: () => ({
+          ids: ['s9'],
+          byId: { s9: { id: 's9', running: false, retainedBy: { mainView: 1 } } },
+          phase: 'ready',
+        }),
+      },
+      refresh: async () => {},
+    },
+    uiWorkspace: { openSession: (id) => opened.push(id), startSession: () => started.push(true) },
+    slots: { inject() {}, register: () => () => {} },
+    locale: { register: () => () => {}, bind: () => t },
+    configForms: { whileServed: (namespaces, body) => body() },
+  };
+  globalThis.fetch = async () => ({ ok: true, status: 200, json: async () => ({ ok: true }) });
+  mod.apply(ctx);
+  deleteRequest.set({ sessionId: 's9', title: 'Only' });
+  const dialog = mount(DeleteSessionDialog, { t });
+  dialog.render().find((node) => typeof node === 'object' && node.props?.type === 'checkbox')
+    .props.onChange({ target: { checked: true } });
+  buttonsOf(dialog.render()).find((button) => labelOf(button).includes('deleteSession.confirm')).props.onClick();
+  buttonsOf(dialog.render()).find((button) => labelOf(button).includes('deleteSession.final')).props.onClick();
+  await flush(20);
+  check('deleting the last session opens a blank one', started.length === 1);
+  deleteRequest.set(null);
+}
+
+// --- apply() wiring -----------------------------------------------------
+
+{
+  resetSwitchCache();
+  const seats = [];
+  const registrations = [];
+  globalThis.fetch = async () => ({ ok: true, json: async () => ({ path: '/h/config.yaml', values: { deleteSession: true }, errors: [] }) });
+  const ctx = {
+    effect: (fn) => fn(),
+    sessions: { list: { getSnapshot: () => ({ ids: [], byId: {}, phase: 'ready' }) }, refresh: async () => {} },
+    slots: {
+      inject(seat, body) { seats.push(seat); return body(); },
+      register(spec, Component) { registrations.push({ ...spec, Component }); return () => {}; },
+    },
+    locale: { register: () => () => {}, bind: () => t },
+    configForms: { whileServed: (namespaces, body) => body() },
+  };
+  mod.apply(ctx);
+  check('the menu seat is requested', seats.includes('sidebar.workspaces.session.menu.item'));
+  check('the overlay seat is requested', seats.includes('shell.overlay'));
+  const menu = registrations.find((entry) => entry?.name === 'sidebar.workspaces.session.menu.item' && entry.id === 'dsh-pocket-kit/delete-session');
+  check('the delete row is registered', menu !== undefined);
+  check('the delete row sits between fork and copy-id', menu?.order === 400);
+  const overlay = registrations.find((entry) => entry?.name === 'shell.overlay' && entry.id === 'dsh-pocket-kit/delete-session-confirm');
+  check('the confirm dialog is registered in the overlay', overlay !== undefined);
+  check('the dialog is a component', typeof overlay?.Component === 'function');
+  // A hard `sessions` dependency would block apply in a composition that never
+  // activates it, so the service must be optional.
+  check('the sessions service is not a hard dependency', mod.inject.includes('sessions') === false);
+}
+
+// --- the switch gate on the row ----------------------------------------
+
+{
+  // While the switch file is unread, an opt-in feature must stay hidden rather
+  // than flash a destructive row and withdraw it.
+  resetSwitchCache();
+  globalThis.fetch = async () => ({ ok: true, json: async () => ({ path: '/h/config.yaml', values: {}, errors: [] }) });
+  const ctx = {
+    effect: (fn) => fn(),
+    sessions: { list: { getSnapshot: () => ({ ids: [], byId: {}, phase: 'ready' }) }, refresh: async () => {} },
+    slots: { inject(seat, body) { return body(); }, register(spec, Component) { return () => {}; } },
+    locale: { register: () => () => {}, bind: () => t },
+    configForms: { whileServed: (namespaces, body) => body() },
+  };
+  mod.apply(ctx);
+  // The seat component is registered, but the cache is still unread here.
+  const seatNodes = render(DeleteSessionMenuItem, { sessionId: 's1', displayTitle: 'X', enabled: false, t });
+  check('an unread opt-in switch renders no row', seatNodes.length === 0);
+}
+
+// --- stylesheet ---------------------------------------------------------
+
+{
+  const styleEl = { id: 'dsh-pocket-kit/styles', textContent: '' };
+  globalThis.document = {
+    getElementById: () => styleEl,
+    createElement: () => ({ id: '', textContent: '' }),
+    head: { appendChild() {} },
+  };
+  mod.__test.insertStyles();
+  check('the danger row uses the error token', styleEl.textContent.includes('--dsw-alias-state-error-primary'));
+  check('the danger row has a hover state', styleEl.textContent.includes('.pbp-dangerItem:hover'));
+  check('the dialog styles are installed', styleEl.textContent.includes('.pbp-deleteBody'));
+  delete globalThis.document;
+}
+
+console.log('');
+console.log(fail === 0 ? 'PASS ' + pass : 'FAILED ' + fail + ' of ' + (pass + fail));
+process.exit(fail === 0 ? 0 : 1);

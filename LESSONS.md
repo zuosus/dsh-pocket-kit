@@ -1,5 +1,11 @@
 <!-- APPEND-ONLY LOG: 新条目插入到此行之后 -->
 
+## LES-005 — 2026-11-22 — 删除会话时，dispose 阶段的 flush 会把刚删掉的目录重建回来
+
+背景：实现 `deleteSession` 时，先 `rm -rf` 会话目录、再让活动会话走正常 dispose，结果目录又出现了——持久化层在 `session/disposed` 时做最后一次 drain，`open(path,'a')` 会把不存在的日志当成新文件创建，于是留下一个没有 header 的坏日志（若整个目录已被删，则 append 报 ENOENT 并把 writer 卡死）。
+
+教训：删除一个「仍被 writer 持有」的会话，顺序必须是「先让它安静，再删文件」：cancel → 有界等待收敛 → flush → detach（走 store 自己的 teardown，仍会发 `session/disposed`）→ 删目录。而且删完之后要再扫一遍确认，因为 teardown 可能比我们的 `rm` 更晚落地；删「整个会话目录」而不是只删日志文件，可以顺带清掉 `session.lock`，也避免 append 路径重建出无 header 的文件。
+
 ## LES-004 — 2026-11-22 — 占用 single 槽后，owner 的 fallback 就消失了
 
 背景：为替换新会话标题左侧的 hero 鱼而注册 `conversation.hero.brand.mark` 时，原以为关闭开关时只要不渲染即可退回宿主自带的 `HeroFish`。但渲染器源码表明：single 槽的 owner fallback 只在 `entriesOfSlot(key).length === 0` 时渲染；一旦有注册项，即使组件返回 null 也只会得到空的 dead-cell，而不是 owner 的 fallback；唯一的注册项抛错同样退化成空锚点。

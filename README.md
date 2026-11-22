@@ -2,7 +2,7 @@
 
 English · [简体中文](README.zh.md)
 
-Pocket Kit (口袋工具箱) — a small collection of independent [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) features, each with its own switch on the plugin's Settings page (all on by default).
+Pocket Kit (口袋工具箱) — a small collection of independent [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) features, each with its own switch on the plugin's Settings page (all on by default except the one that deletes data).
 
 ![Pocket Kit icon](icon.svg)
 
@@ -24,6 +24,14 @@ Swaps both whale marks — the sidebar's top-left corner and the one beside the 
 
 [![Whale-girl logo mark](lib/assets/whale-girl.png)](lib/assets/whale-girl.png)
 
+### Delete a session for good — `deleteSession`
+
+Adds a red **Delete session** item to a session row's "…" menu. It opens a two-step confirmation — the first step asks for an explicit acknowledgement, the second is a plain yes/no — and only then does the session actually go away: its log directory, its projection cache row and its workspace accounting (membership, pin, archive). A running session is cancelled and flushed first, so nothing re-creates the files afterwards. The deleted session is also left out of the sidebar, and if it was the conversation on screen the app moves to a surviving one.
+
+**Off by default**, because this is the one action here with no undo — there is no trash, and archiving is not deletion. Turn the `deleteSession` switch on in Settings; it applies immediately, no restart.
+
+Two independent confirmations are deliberate: a single dialog is dismissed by reflex, and the row menu is one keystroke away from Rename. The item is red, sits between Fork and Copy ID, and the confirm button is red too.
+
 ### Anonymous daily heartbeat — `telemetry`
 
 Sends **at most one** small anonymous POST per day to DSH's shared collection API (`https://dsh.zuos.us/api/e`) so the maintainers can count how many machines run this plugin. The payload carries only a random install id, the plugin id/version, OS and architecture — never prompts, file paths, session content, provider URLs or account information. It is **on by default** (opt-out); turn the `telemetry` switch off in Settings to stop it. State lives in `$DSH_HOME/plugins/dsh-pocket-kit/analytics.json`; deleting that file starts a fresh anonymous id. Network failures never affect the plugin.
@@ -33,7 +41,7 @@ Details, HTTP surface and the "how it works" notes live in [docs/DETAIL.md](docs
 ## Develop
 
 ```sh
-npm test   # fifteen suites: host, config, client, render, banner, pin-switch, logo, logo-client, logo-live, resolve, plugin-dir, store-path, switches, switches-client, telemetry
+npm test   # seventeen suites: host, config, client, render, banner, pin-switch, logo, logo-client, logo-live, resolve, plugin-dir, store-path, switches, switches-client, delete-session, delete-session-client, telemetry
 ```
 
 Add a feature: register it in `lib/features/index.js`, add its switch name to

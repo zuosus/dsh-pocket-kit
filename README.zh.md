@@ -2,7 +2,7 @@
 
 [English](README.md) · 简体中文
 
-Pocket Kit（口袋工具箱）— 一组彼此独立的 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 小功能，每个功能都能在插件设置页单独开关（默认全部开启）。
+Pocket Kit（口袋工具箱）— 一组彼此独立的 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 小功能，每个功能都能在插件设置页单独开关（除唯一会删除数据的那一项外，默认全部开启）。
 
 ![Pocket Kit 图标](icon.svg)
 
@@ -24,6 +24,14 @@ Pocket Kit（口袋工具箱）— 一组彼此独立的 [DeepSeek Harness](http
 
 [![鲸鱼娘 Logo](lib/assets/whale-girl.png)](lib/assets/whale-girl.png)
 
+### 彻底删除会话 —— `deleteSession`
+
+在会话行的「…」菜单里加一项红色的**删除会话**。点开是两步确认——第一步要勾选「我了解后果」，第二步才是单纯的「删除」——之后会话才真的消失：日志目录、投影缓存行、工作区记账（成员关系、置顶、归档）全部清掉。正在运行的会话会先被取消并 flush，避免删完之后又被回写重建。删掉的会话同时从侧边栏消失；如果删的正是当前打开的那个，界面会切到一个还在的会话上。
+
+**默认关闭**，因为这是本插件里唯一没有后悔药的动作——没有回收站，归档也不等于删除。在设置页打开 `deleteSession` 开关即可，即时生效、无需重启。
+
+两步确认是刻意的：单层弹窗很容易被条件反射地点掉，而「…」菜单离「重命名」只有一键之遥。菜单项是红字，位置在 Fork 与 Copy ID 之间，确认按钮也是红的。
+
 ### 匿名每日运行心跳 —— `telemetry`
 
 每天**最多一次**向 DSH 公共统计接口（`https://dsh.zuos.us/api/e`）发送一条极小的匿名请求，用于统计有多少机器在运行本插件。请求体只包含随机安装 ID、插件 ID/版本、操作系统与架构——绝不包含提示词、文件路径、会话内容、服务提供方地址或账号信息。**默认开启**（可关闭）；在设置页关掉 `telemetry` 开关即停止上报。状态保存在 `$DSH_HOME/plugins/dsh-pocket-kit/analytics.json`；删掉该文件即生成一个新的匿名 ID。网络失败绝不会影响插件本身。
@@ -33,7 +41,7 @@ Pocket Kit（口袋工具箱）— 一组彼此独立的 [DeepSeek Harness](http
 ## 开发
 
 ```sh
-npm test   # 十五个测试套件：host、config、client、render、banner、pin-switch、logo、logo-client、logo-live、resolve、plugin-dir、store-path、switches、switches-client、telemetry
+npm test   # 十七个测试套件：host、config、client、render、banner、pin-switch、logo、logo-client、logo-live、resolve、plugin-dir、store-path、switches、switches-client、delete-session、delete-session-client、telemetry
 ```
 
 新增功能：在 `lib/features/index.js` 中注册，把开关名加入 `lib/config-file.js` 的 `SWITCH_KEYS`，并把文案键加入客户端的字典。详见 [docs/DETAIL.md](docs/DETAIL.md#adding-a-feature)。

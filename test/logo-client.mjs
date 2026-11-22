@@ -139,7 +139,7 @@ const page = render(FeaturesSection, {
   t,
 });
 const switches = page.filter((n) => typeof n === 'object' && n.type === 'Switch');
-check('page renders four switches', switches.length === 4);
+check('page renders one switch per feature', switches.length === 5);
 check('page renders no inputs (nothing to configure)', page.filter((n) => typeof n === 'object' && n.type === 'input').length === 0);
 check('page shows the logo feature label', page.some((n) => n === 'feature.customLogo.label'));
 check('page shows the logo feature description', page.some((n) => n === 'feature.customLogo.description'));
@@ -152,6 +152,19 @@ const off = render(FeaturesSection, {
 });
 check('switches follow config off',
   off.filter((n) => typeof n === 'object' && n.type === 'Switch').every((s) => s.props.checked === false));
+// `deleteSession` is opt-in: it stays off even when the config says nothing,
+// which is the whole point of the default, so the "off" row above cannot tell
+// it apart from a config-driven false. Assert the default separately.
+const untouched = render(FeaturesSection, {
+  useConfig: (sel) => sel({ status: 'ready', writable: true, value: {} }),
+  setField: async () => true,
+  t,
+});
+const byLabel = Object.fromEntries(untouched
+  .filter((n) => typeof n === 'object' && n.type === 'Switch')
+  .map((s) => [s.props.label, s.props.checked]));
+check('an unmentioned default-on switch stays on', byLabel['feature.customLogo.label'] === true);
+check('the opt-in delete switch stays off', byLabel['feature.deleteSession.label'] === false);
 
 console.log('');
 console.log(fail === 0 ? 'PASS ' + pass : 'FAILED ' + fail + ' of ' + (pass + fail));

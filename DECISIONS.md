@@ -1,5 +1,20 @@
 <!-- APPEND-ONLY LOG: 新条目插入到此行之后 -->
 
+## DEC-005 — 2026-11-22 — 彻底删除会话：默认关闭、两步确认、先文件后记账
+
+背景：用户要求新增可选功能 `deleteSession`——打开后会话的「…」菜单里出现红色「删除会话」，二次确认后彻底删除且不可恢复。
+
+决策：
+- 默认关闭（本插件唯一 `defaultOn: false`），但 `always: true`：路由按请求读开关，关闭时返回 404，打开后立即生效、无需重启（沿用 DEC-003 的教训）。
+- 删除顺序固定为：取消运行中的 Agent（bounded 5s 等待收敛）→ flush 并 detach 活动会话 → 删除会话目录（两种 id 拼写，4 轮删-复查）→ 删投影缓存行 → 最后解除工作区记账。文件先于记账，因为 `sessionIds` 成员关系决定会话归属，先解绑会留下「未分组」幽灵。
+- 客户端用 legacy 槽 `sidebar.workspaces.session.menu.item`（order 400，Fork 300 与 Copy ID 450 之间）而不是 `ctx.contextMenus`：结构化 action 是纯数据的，`run` 只能立即执行，无法打开我们自己的弹窗；legacy 槽直接给出 `sessionId` / `displayTitle` / 菜单关闭 setter，不必像已发布的对标插件那样靠 DOM 标题匹配。
+- 弹窗注册在 `shell.overlay`，两步：第一步必须勾选确认（按钮 disabled），第二步才是真正的「删除」；两步都是 `tone: "warning"`，危险按钮用 `--dsw-alias-state-error-primary`。
+- 路径解析复刻 backend 的 `encodeSegment` 与项目目录规则，但**从不自己拼项目 slug**（该 slug 有损），而是扫描 root 下的项目目录；有 `sessionPersistence` 时优先用 `stat(id).location.path`。
+- sessionId 用白名单 `^[A-Za-z0-9._-]+$` 校验（不是黑名单），因为接下来要递归删除它命名的目录。
+- 删除后客户端调 `ctx.sessions.refresh()`（非活动会话没有 removed 推送）；若删的是当前会话，则切到存活会话，全删光则开一个空白会话。
+
+理由：上游没有任何删除 API（`dsh-session-persistence` 明写没有 retention/deletion，Workspace 的 `delete` 只删登记、ui-workspace 文档写死 "No Session deletion"），所以只能自己实现；而删除不可逆，所以默认关闭 + 双确认 + 文件先于记账 + id 白名单，把这四个失败模式都堵在前面。
+
 ## DEC-004 — 2026-11-22 — customLogo 同时控制新会话标题左侧的 hero logo
 
 背景：用户要求除了左上角 logo，也替换新会话「探索未至之境」标题左侧的鲸鱼图标。

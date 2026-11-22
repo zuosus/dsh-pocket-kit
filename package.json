@@ -64,6 +64,6 @@
     "yaml": "^2.9.1"
   },
   "scripts": {
-    "test": "node test/host.mjs && node test/config.mjs && node test/client.mjs && node test/render.mjs && node test/banner.mjs && node test/pin-switch.mjs && node test/logo.mjs && node test/logo-client.mjs && node test/logo-live.mjs && node test/resolve.mjs && node test/plugin-dir.mjs && node test/store-path.mjs && node test/switches.mjs && node test/switches-client.mjs && node test/telemetry.mjs"
+    "test": "node test/host.mjs && node test/config.mjs && node test/client.mjs && node test/render.mjs && node test/banner.mjs && node test/pin-switch.mjs && node test/logo.mjs && node test/logo-client.mjs && node test/logo-live.mjs && node test/resolve.mjs && node test/plugin-dir.mjs && node test/store-path.mjs && node test/switches.mjs && node test/switches-client.mjs && node test/delete-session.mjs && node test/delete-session-client.mjs && node test/telemetry.mjs"
   }
 }
