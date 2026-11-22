@@ -18,9 +18,9 @@ When a turn fails (error / interrupted / aborted) after you typed a prompt that 
 
 [![Recovered-input banner above the composer](lib/assets/lost-input.png)](lib/assets/lost-input.png)
 
-### Replace the corner logo — `customLogo`
+### Replace the logo marks — `customLogo`
 
-Swaps the sidebar's top-left whale mark for the whale-girl artwork bundled as `lib/assets/whale-girl.png`. The image ships with the package and is deliberately not configurable — DSH does not require SVG, because the mark is a slot that accepts any element, not a file.
+Swaps both whale marks — the sidebar's top-left corner and the one beside the new-conversation headline — for the whale-girl artwork bundled as `lib/assets/whale-girl.png`. The image ships with the package and is deliberately not configurable — DSH does not require SVG, because the mark is a slot that accepts any element, not a file.
 
 [![Whale-girl logo mark](lib/assets/whale-girl.png)](lib/assets/whale-girl.png)
 
@@ -30,38 +30,10 @@ Sends **at most one** small anonymous POST per day to DSH's shared collection AP
 
 Details, HTTP surface and the "how it works" notes live in [docs/DETAIL.md](docs/DETAIL.md).
 
-## Install
-
-Published as [`dsh-pocket-kit`](https://www.npmjs.com/package/dsh-pocket-kit). Add it to your DSH profile:
-
-```jsonc
-// ~/.dsh/profiles/<profile>/package.json
-{
-  "dependencies": {
-    "dsh-pocket-kit": "^1.0.1"
-  },
-  "dsh": { "profile": { "bundles": [ "dsh-pocket-kit", /* ... */ ] } }
-}
-```
-
-Then run `npm install` in the profile directory and restart DSH.
-
-To work on a local checkout instead, replace the version with
-`link:/path/to/dsh-pocket-kit`.
-
-Each feature switch is stored in the plugin's own config file,
-`$DSH_HOME/plugins/dsh-pocket-kit/config.yaml`, which the Settings page reads and
-writes through the Host. It is not kept in the browser (the Web GUI's port changes
-every launch, so a browser store would reset) and not in the profile patch (that
-file is everyone's to edit). Most switches apply without a restart, but
-`pinBrowsePicker` is the exception: because the picker is a Host-backend +
-Client-surface pair mounted at boot, toggling it only takes effect after you
-restart DSH (the Settings row says so too).
-
 ## Develop
 
 ```sh
-npm test   # fourteen suites: host, config, client, render, banner, pin-switch, logo, logo-client, resolve, plugin-dir, store-path, switches, switches-client, telemetry
+npm test   # fifteen suites: host, config, client, render, banner, pin-switch, logo, logo-client, logo-live, resolve, plugin-dir, store-path, switches, switches-client, telemetry
 ```
 
 Add a feature: register it in `lib/features/index.js`, add its switch name to

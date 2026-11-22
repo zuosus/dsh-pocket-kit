@@ -18,9 +18,9 @@ Pocket Kit（口袋工具箱）— 一组彼此独立的 [DeepSeek Harness](http
 
 [![输入框上方的找回输入横幅](lib/assets/lost-input.png)](lib/assets/lost-input.png)
 
-### 更换左上角 Logo —— `customLogo`
+### 更换 Logo —— `customLogo`
 
-把侧边栏左上角的鲸鱼图标换成插件自带的鲸鱼娘插画，图片位于 `lib/assets/whale-girl.png`。图片随包分发，且刻意不可配置——DSH 不要求 SVG，因为这个 Logo 是一个可接收任意元素的插槽，而不是文件路径。
+把侧边栏左上角、以及新会话「探索未至之境」标题左侧的两处鲸鱼图标都换成插件自带的鲸鱼娘插画，图片位于 `lib/assets/whale-girl.png`。图片随包分发，且刻意不可配置——DSH 不要求 SVG，因为这些 Logo 是可接收任意元素的插槽，而不是文件路径。
 
 [![鲸鱼娘 Logo](lib/assets/whale-girl.png)](lib/assets/whale-girl.png)
 
@@ -30,30 +30,10 @@ Pocket Kit（口袋工具箱）— 一组彼此独立的 [DeepSeek Harness](http
 
 更多细节、HTTP 接口和「工作原理」说明见 [docs/DETAIL.md](docs/DETAIL.md)。
 
-## 安装
-
-已发布为 [`dsh-pocket-kit`](https://www.npmjs.com/package/dsh-pocket-kit)。把它加入 DSH profile：
-
-```jsonc
-// ~/.dsh/profiles/<profile>/package.json
-{
-  "dependencies": {
-    "dsh-pocket-kit": "^1.0.1"
-  },
-  "dsh": { "profile": { "bundles": [ "dsh-pocket-kit", /* ... */ ] } }
-}
-```
-
-然后在该 profile 目录运行 `npm install`，并重启 DSH。
-
-如果要在本地 checkout 上开发，把版本号换成 `link:/path/to/dsh-pocket-kit` 即可。
-
-每个功能开关都保存在插件自己的配置文件 `$DSH_HOME/plugins/dsh-pocket-kit/config.yaml` 里，由设置页通过 Host 读写。它既不存放在浏览器里（Web GUI 每次启动都换端口，浏览器存储会因此清空），也不存放在 profile 补丁里（那份文件人人都能改）。大多数开关改动后立即生效，但 `pinBrowsePicker` 是例外：目录选择器是启动时挂载的 Host 后端 + Client 界面组合，切换后需要重启 DSH 才会生效（设置页中对应行也会提示这一点）。
-
 ## 开发
 
 ```sh
-npm test   # 十四个测试套件：host、config、client、render、banner、pin-switch、logo、logo-client、resolve、plugin-dir、store-path、switches、switches-client、telemetry
+npm test   # 十五个测试套件：host、config、client、render、banner、pin-switch、logo、logo-client、logo-live、resolve、plugin-dir、store-path、switches、switches-client、telemetry
 ```
 
 新增功能：在 `lib/features/index.js` 中注册，把开关名加入 `lib/config-file.js` 的 `SWITCH_KEYS`，并把文案键加入客户端的字典。详见 [docs/DETAIL.md](docs/DETAIL.md#adding-a-feature)。

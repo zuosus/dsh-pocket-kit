@@ -1,9 +1,9 @@
 {
   "name": "dsh-pocket-kit",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "private": false,
   "type": "module",
-  "description": "Independent DeepSeek Harness features with their own switches: in-app directory picking, recovery of prompts swallowed by failed turns, and a bundled whale-girl corner logo.",
+  "description": "Independent DeepSeek Harness features with their own switches: in-app directory picking, recovery of prompts swallowed by failed turns, and a bundled whale-girl logo for the sidebar corner and new-conversation headline.",
   "icon": "./icon.svg",
   "main": "lib/index.js",
   "exports": {
@@ -64,6 +64,6 @@
     "yaml": "^2.9.1"
   },
   "scripts": {
-    "test": "node test/host.mjs && node test/config.mjs && node test/client.mjs && node test/render.mjs && node test/banner.mjs && node test/pin-switch.mjs && node test/logo.mjs && node test/logo-client.mjs && node test/resolve.mjs && node test/plugin-dir.mjs && node test/store-path.mjs && node test/switches.mjs && node test/switches-client.mjs && node test/telemetry.mjs"
+    "test": "node test/host.mjs && node test/config.mjs && node test/client.mjs && node test/render.mjs && node test/banner.mjs && node test/pin-switch.mjs && node test/logo.mjs && node test/logo-client.mjs && node test/logo-live.mjs && node test/resolve.mjs && node test/plugin-dir.mjs && node test/store-path.mjs && node test/switches.mjs && node test/switches-client.mjs && node test/telemetry.mjs"
   }
 }

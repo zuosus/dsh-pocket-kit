@@ -47,10 +47,15 @@ const find = (nodes, pred) => nodes.find((n) => typeof n === 'object' && pred(n)
 let captured = null;
 globalThis.window = { __ModuleLoader__: { load: (spec) => { captured = spec; } } };
 globalThis.fetch = async () => ({ ok: true, json: async () => ({ items: [] }) });
-const req = (id) => id === 'react' ? React : { Switch: 'Switch', Button: 'Button' };
+const FISH_PATH = 'M0 0 L24 0 L24 18 Z';
+const FISH_VIEWBOX = { width: 24, height: 18 };
+const req = (id) => id === 'react' ? React : {
+  Switch: 'Switch', Button: 'Button', FishLogo: 'FishLogo',
+  FISH_LOGO_PATH: FISH_PATH, FISH_LOGO_VIEWBOX: FISH_VIEWBOX,
+};
 new Function('window', readFileSync(new URL('../lib/client.js', import.meta.url).pathname, 'utf8'))(globalThis.window);
 const mod = captured.factory(req);
-const { CustomBrandMark, FeaturesSection } = mod.__test;
+const { CustomBrandMark, CustomHeroMark, FeaturesSection } = mod.__test;
 const t = (k) => k;
 
 // The renderer turns the registration's `hooks.config` into a `useConfig` prop.
@@ -86,6 +91,45 @@ check('mark cannot be dragged out', img?.props.draggable === false);
   hookIndex = 0; hookStore = [];
   const loading = CustomBrandMark({ size: 24, useConfig: () => ({ status: 'loading', value: undefined }) });
   check('loading config still renders the image', loading?.type === 'img');
+}
+
+// --- the hero mark (new-conversation headline) -------------------------
+const HERO_VIEWBOX = FISH_VIEWBOX;
+const heroHeight = Math.round(34 * HERO_VIEWBOX.height / HERO_VIEWBOX.width);
+{
+  hookIndex = 0; hookStore = [];
+  const hero = render(CustomHeroMark, { size: 34, className: 'host-fish', switchOn: true });
+  const heroImg = find(hero, (n) => n.type === 'img');
+  check('hero mark is an image', heroImg !== undefined);
+  check('hero mark uses the same host route', heroImg?.props.src === '/dsh-pocket-kit/logo');
+  check('hero mark keeps the native width', heroImg?.props.width === 34);
+  check('hero mark keeps the native aspect height', heroImg?.props.height === heroHeight);
+  check('hero mark forwards the host class', String(heroImg?.props.className ?? '').includes('host-fish'));
+  check('hero mark is decorative', heroImg?.props.alt === '' && heroImg?.props['aria-hidden'] === true);
+  check('hero mark wires an error handler', typeof heroImg?.props.onError === 'function');
+}
+
+// Switch off must restore the NATIVE HERO fish (an svg using the fish path),
+// not the square sidebar FishLogo. Once we occupy the slot the owner's own
+// fallback is gone, so we must draw the native mark ourselves.
+{
+  hookIndex = 0; hookStore = [];
+  const off = render(CustomHeroMark, { size: 34, className: 'host-fish', switchOn: false });
+  const svg = find(off, (n) => n.type === 'svg');
+  check('hero off renders the native fish svg', svg !== undefined && svg.type === 'svg');
+  check('hero off keeps the host class', String(svg?.props.className ?? '').includes('host-fish'));
+  const path = off.find((n) => typeof n === 'object' && n.type === 'path');
+  check('hero off uses the fish path', path?.props.d === FISH_PATH);
+  check('hero off is not the sidebar logo', !off.some((n) => typeof n === 'object' && n.type === 'FishLogo'));
+}
+
+// If the primitives package does not expose the fish path (older shell), the
+// component must degrade safely instead of throwing.
+{
+  hookIndex = 0; hookStore = [];
+  let threw = false;
+  try { CustomHeroMark({ size: 34, switchOn: false }); } catch { threw = true; }
+  check('hero mark tolerates a missing fish path', threw === false);
 }
 
 // --- the settings page -------------------------------------------------

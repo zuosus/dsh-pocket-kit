@@ -116,15 +116,32 @@ Delete a key to fall back to the default; a hand-edited value takes effect the
 next time a feature reads it (immediately for the live switches, after a restart
 for `pinBrowsePicker`).
 
-### `customLogo` — replace the sidebar's corner logo
+### `customLogo` — replace the corner and hero logos
 
-The mark in the sidebar's top-left corner is not a bundled asset: the sidebar
-shell declares `sidebar.brand.mark` as a **single-kind slot**, and
+One switch controls two whale marks:
+
+| Mark | Slot | Owner fallback when off |
+|---|---|---|
+| Sidebar top-left corner | `sidebar.brand.mark` (single) | DSH's square `<FishLogo/>` |
+| New-conversation headline (left of "探索未至之境") | `conversation.hero.brand.mark` (single) | The native 34×~25 hero fish |
+
+The sidebar shell declares `sidebar.brand.mark` as a **single-kind slot**, and
 `@deepseek-ai/dsh-client-ui-brand-official` fills it with `<FishLogo/>` at the
 default priority 0. A single slot renders its **lowest-priority** registration,
 so this plugin registers at priority `-1` and wins the corner while the shell
 keeps everything around it — the wordmark (`sidebar.brand.name`), the
 New-Session behaviour, and the collapsed rail are untouched.
+
+The new-conversation hero declares `conversation.hero.brand.mark` (also a
+single-kind slot) with owner props `{ size, className }`. No shipped plugin
+occupies it, so the shell draws a native fish as the slot's natural fallback —
+but that fallback disappears the moment an occupant registers. `CustomHeroMark`
+therefore draws the same native fish itself (using `FISH_LOGO_PATH` /
+`FISH_LOGO_VIEWBOX` from primitives) whenever the switch is off or the image
+cannot load. The square artwork is letterboxed into the native 34×~25 box with
+`object-fit: contain`, and the owner's `className` is forwarded so the hover
+sway and primary-ink color still apply. This is the small fish beside the
+headline, **not** the separate `conversation.hero.frame` PixelWhale canvas.
 
 **DSH does not require SVG.** The slot owner receives a React node, not a file
 path, so a raster PNG works exactly like an SVG: the mark is an `<img>` over a
@@ -150,12 +167,21 @@ GET /dsh-pocket-kit/logo
 | Image | `lib/assets/whale-girl.png`, 256×256 RGBA, shipped in `files` via `lib` |
 | Format | Content type from the file extension (PNG, SVG, JPEG, WebP, GIF, AVIF) |
 | Staleness | Read per request, with an ETag and `no-cache`, so replacing the asset changes the picture instead of being pinned by the browser |
-| Switch off | Route answers 404 and the mark renders DSH's own `<FishLogo/>` |
-| Unreadable file | Route answers 404 and the mark falls back to DSH's own icon, so the corner is never blank |
+| Switch off | Route answers 404; the sidebar renders DSH's `<FishLogo/>` and the hero renders the native hero fish |
+| Unreadable file | Route answers 404 and each mark falls back to its own native fish, so neither spot is ever blank |
 | Fencing | `requestRejection` refuses cross-origin/unauthenticated reads with 401/403 |
 
+The route is installed unconditionally (the feature is registered `always` in
+`lib/features/index.js`), because the handler already checks the switch on every
+request: while off it harmlessly answers 404, and the moment the Settings page
+writes `customLogo: true` the next image request serves the artwork. Gating the
+install on the boot value would break the live toggle — with the switch off at
+boot the route would never exist, so switching it on would only produce a 404
+and the native mark would stay put until DSH restarted.
+
 The switch lives in the plugin's own config file (see `lib/config-file.js`), so
-turning it off restores the native mark immediately, with no restart.
+turning it off restores the native mark immediately, and turning it back on
+brings the artwork back immediately — neither needs a restart.
 
 ### `pinBrowsePicker` — pinned directory picker
 

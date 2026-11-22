@@ -106,6 +106,7 @@ const ctx = {
 exported.apply(ctx);
 check('registers the settings section', registrations.some((r) => r?.name === 'settings.section'));
 check('registers the logo seat', registrations.includes('sidebar.brand.mark'));
+check('registers the hero brand mark seat', registrations.includes('conversation.hero.brand.mark'));
 check('registers the composer dock', registrations.some((r) => r?.name === 'conversation.input.dock'));
 check('section id is the namespace', registrations.some((r) => r?.name === 'settings.section' && r.id === 'dsh-pocket-kit'));
 check('registers the nav icon', registrations.some((r) => r?.name === 'settings.section.icon' && r.id === 'dsh-pocket-kit'));
@@ -119,6 +120,13 @@ check('brand mark id is namespaced', brand?.id === 'dsh-pocket-kit/logo');
 // the default 0: -1 is what actually wins the corner.
 check('brand mark shadows the official one', brand?.priority === -1);
 check('brand mark is a component', typeof brand?.Component === 'function');
+
+// The same switch also replaces the small fish left of the new-conversation
+// headline (conversation.hero.brand.mark).
+const heroBrand = registrations.find((r) => r?.name === 'conversation.hero.brand.mark');
+check('registers a hero brand mark', heroBrand !== undefined);
+check('hero brand mark id is namespaced', heroBrand?.id === 'dsh-pocket-kit/hero-logo');
+check('hero brand mark is a component', typeof heroBrand?.Component === 'function');
 
 console.log('');
 console.log(fail === 0 ? 'PASS ' + pass : 'FAILED ' + fail + ' of ' + (pass + fail));
