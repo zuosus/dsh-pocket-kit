@@ -30,7 +30,7 @@ const check = (name, ok) => {
 
 check('registry lists every feature', FEATURES.map((f) => f.id).join(',') === 'customLogo,pinBrowsePicker,inputRecovery,deleteSession,telemetry');
 check('deleteSession is opt-in', FEATURES.find((f) => f.id === 'deleteSession')?.defaultOn === false);
-check('deleteSession is always installed so the opt-in needs no restart', FEATURES.find((f) => f.id === 'deleteSession')?.always === true);
+check('deleteSession route is always installed', FEATURES.find((f) => f.id === 'deleteSession')?.always === true);
 check('pin feature is always installed', FEATURES.find((f) => f.id === 'pinBrowsePicker')?.always === true);
 check('the force-system-model-picker feature is gone', FEATURES.some((f) => f.id === 'forceSystemModelPicker') === false);
 

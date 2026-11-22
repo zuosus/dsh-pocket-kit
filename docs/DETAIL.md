@@ -115,7 +115,7 @@ deleteSession: true   # opt-in: permanent deletion has no undo
 
 Delete a key to fall back to the default; a hand-edited value takes effect the
 next time a feature reads it (immediately for the live switches, after a restart
-for `pinBrowsePicker`).
+for the two boot-scoped switches, `pinBrowsePicker` and `deleteSession`).
 
 ### `customLogo` — replace the corner and hero logos
 
@@ -241,6 +241,12 @@ switch here whose subject cannot be undone.
 | Client dialog | `shell.overlay`, id `dsh-pocket-kit/delete-session-confirm` |
 | Host route | `POST /dsh-pocket-kit/session-delete` `{ sessionId }` |
 
+**Changing this switch needs a DSH restart**, exactly like `pinBrowsePicker`.
+The Host half of the plugin is installed at boot, so flipping the switch without
+a restart leaves the page unable to reach a fully wired delete route. The
+Settings row carries the same `restart: true` hint as the picker row so this is
+stated in the UI as well.
+
 The Host half is split by responsibility: `session-files.js` reproduces the
 backend's path encoding and removes directories, `session-stores.js` owns the
 Session store / projection cache / Workspace registry hops, and
@@ -351,8 +357,10 @@ entirely offline against temp directories and stubbed clocks.
    A feature that must not run unless the user asks for it also sets
    `defaultOn: false` on its `FEATURES` row (Host) and `defaultOn: false` on its
    Settings row (Client); `deleteSession` is the one example. Add `always: true`
-   as well when the feature's route should answer 404 rather than not exist, so
-   the opt-in takes effect without a restart.
+   as well when the feature's route should answer 404 rather than not exist
+   while the switch is off. Mark the Settings row `restart: true` when the Host
+   half is installed at boot (as both `deleteSession` and `pinBrowsePicker`
+   are), so the page shows the restart hint instead of implying live activation.
 
 
 The Settings page picks the new switch up from the Config schema, so nothing in

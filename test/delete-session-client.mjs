@@ -107,7 +107,7 @@ check('the delete route is namespaced', mod.DELETE_PATH === '/dsh-pocket-kit/ses
 const feature = mod.FEATURES.find((entry) => entry.id === 'deleteSession');
 check('deleteSession is a feature', feature !== undefined);
 check('deleteSession is opt-in (default off)', feature?.defaultOn === false);
-check('deleteSession needs no restart', feature?.restart !== true);
+check('deleteSession is restart-scoped like the picker', feature?.restart === true);
 
 // --- the menu row -------------------------------------------------------
 

@@ -53,8 +53,9 @@ check('default inputRecovery on', on.inputRecovery.get() === true);
 check('default pinBrowsePicker on', on.pinBrowsePicker.get() === true);
 apply(makeCtx(), on);
 // Five features install by default: the four default-on ones plus `deleteSession`,
-// which is off but `always` (its route checks the switch per request, so the
-// opt-in must not need a restart). Measured with a probe before editing this.
+// which is off but `always` (its route checks the switch per request and answers
+// 404 while off). Its Settings row is restart-scoped; that is a UI promise, not
+// a reason to skip installing the route at boot.
 check('default installs every feature', installed.length === 5); // telemetry installs without an inject seat
 check('deleteSession installs while its switch is off', on.deleteSession.get() === false);
 

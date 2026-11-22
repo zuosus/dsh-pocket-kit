@@ -1,5 +1,19 @@
 <!-- APPEND-ONLY LOG: 新条目插入到此行之后 -->
 
+## DEC-006 — 2026-11-22 — deleteSession 开关改为需重启生效，与 pinBrowsePicker 一致
+
+背景：用户指出 deleteSession 的 Host 部分在插件启动时安装，开关变更实际需要重启 DSH 才能完整生效，应按仓库既有惯例（pinBrowsePicker 开关）在功能处标明该要求；此前 README / DETAIL 中写的是「即时生效、无需重启」，与事实不符。
+
+决策：
+- Client 的 FEATURES 中给 deleteSession 行加上 `restart: true`，设置页因此显示与 pinBrowsePicker 相同的「更改后需重启 DSH 生效」提示。
+- Host 侧仍保留 `always: true`（路由按请求读开关、关闭时返回 404），但注释与文档不再宣称「无需重启」；明确说明 Host 部分在启动时加载，变更需重启后可靠生效。
+- 同步修正 README.md / README.zh.md / docs/DETAIL.md 中所有「无需重启 / 即时生效」的表述，并在 DETAIL 的 deleteSession 小节显式写明「Changing this switch needs a DSH restart」。
+- 测试先行：test/delete-session-client.mjs 与 test/client.mjs 增加 `restart === true` 断言（先红后绿），test/render.mjs 断言恰为 deleteSession 与 pinBrowsePicker 两个功能为 restart-scoped。
+
+理由：与 pinBrowsePicker 的表述保持一致，避免向用户承诺一个 Host 在启动后无法兑现的「即时生效」。
+
+取代: DEC-005 中「打开后立即生效、无需重启」这一条（其余决策不变）。
+
 ## DEC-005 — 2026-11-22 — 彻底删除会话：默认关闭、两步确认、先文件后记账
 
 背景：用户要求新增可选功能 `deleteSession`——打开后会话的「…」菜单里出现红色「删除会话」，二次确认后彻底删除且不可恢复。

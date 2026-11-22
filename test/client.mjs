@@ -65,6 +65,7 @@ check('logo route constant', exported.LOGO_ROUTE === '/dsh-pocket-kit/logo');
 check('logo route is the only logo export', exported.DEFAULT_LOGO_FILE === undefined);
 check('picker feature is restart-scoped', exported.FEATURES.find((f) => f.id === 'pinBrowsePicker')?.restart === true);
 check('input recovery is not restart-scoped', exported.FEATURES.find((f) => f.id === 'inputRecovery')?.restart !== true);
+check('deleteSession is restart-scoped', exported.FEATURES.find((f) => f.id === 'deleteSession')?.restart === true);
 check('telemetry switch defaults on', exported.FEATURES.find((f) => f.id === 'telemetry')?.defaultOn !== false);
 check('route constants', exported.RECOVERED_PATH === '/dsh-pocket-kit/recovered-input'
   && exported.RECOVERED_ACK_PATH === '/dsh-pocket-kit/recovered-input/ack');

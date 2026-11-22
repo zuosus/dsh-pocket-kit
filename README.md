@@ -28,7 +28,7 @@ Swaps both whale marks — the sidebar's top-left corner and the one beside the 
 
 Adds a red **Delete session** item to a session row's "…" menu. It opens a two-step confirmation — the first step asks for an explicit acknowledgement, the second is a plain yes/no — and only then does the session actually go away: its log directory, its projection cache row and its workspace accounting (membership, pin, archive). A running session is cancelled and flushed first, so nothing re-creates the files afterwards. The deleted session is also left out of the sidebar, and if it was the conversation on screen the app moves to a surviving one.
 
-**Off by default**, because this is the one action here with no undo — there is no trash, and archiving is not deletion. Turn the `deleteSession` switch on in Settings; it applies immediately, no restart.
+**Off by default**, because this is the one action here with no undo — there is no trash, and archiving is not deletion. Turn the `deleteSession` switch on in Settings; **changing this switch requires a DSH restart** (the Host half of the plugin is loaded at boot, same as the `pinBrowsePicker` switch).
 
 Two independent confirmations are deliberate: a single dialog is dismissed by reflex, and the row menu is one keystroke away from Rename. The item is red, sits between Fork and Copy ID, and the confirm button is red too.
 
