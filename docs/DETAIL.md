@@ -223,7 +223,7 @@ serves. The switch saves immediately (it lands in the plugin's config file, as
 The module deliberately keeps no runtime swap: half-applying would break the
 picker for the rest of the session.
 
-### `deleteSession` — permanent deletion, behind two confirmations
+### `deleteSession` — permanent deletion, behind a confirmation dialog
 
 DSH can archive a Session but never delete one. `dsh-session-persistence` says
 so in its own README ("pruning stored sessions is out-of-band backend
@@ -265,11 +265,13 @@ by matching row titles in the DOM) and clicking it never switches the
 conversation. The row is styled from the same token the shell uses for its own
 destructive rows, `--dsw-alias-state-error-primary`.
 
-**Why two steps.** The menu sits one keystroke from Rename, and a single
-dialog is dismissed by reflex. Step one requires ticking an acknowledgement
-(the confirm button is disabled until then); step two is a plain yes/no that
-performs the delete. Both dialogs are `tone: "warning"`, and the destructive
-button is red in both.
+**Why a single dialog.** The click on the red row has already named the exact
+Session; the dialog restates that name, says in words that nothing survives,
+and the red Delete button is itself the confirmation — one click performs the
+delete. An earlier build asked for a ticked acknowledgement plus a second
+yes/no, and that was retired as ceremony the user did not want: the danger is
+carried by the opt-in switch, the red styling and the dialog's wording. The
+dialog is `tone: "warning"`.
 
 **The deletion chain**, in the order the Host runs it:
 

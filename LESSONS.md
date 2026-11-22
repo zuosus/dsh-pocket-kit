@@ -1,5 +1,12 @@
 <!-- APPEND-ONLY LOG: 新条目插入到此行之后 -->
 
+## LES-006 — 2026-11-23 — 「先空挂载、后有内容」的组件里，hook 不能放在 early return 之后；测试替身必须像 React 一样数 hook
+
+背景：删除确认弹窗常驻注册在 shell.overlay：无 request 的第一次渲染 return null，request 到达的第二次渲染 Modal。`confirm` useCallback 写在守卫之后，真实 React 两次渲染的 hook 数 9→10 不一致，直接拒绝该组件重渲染，error boundary 静默吞掉——用户看到的现象是「点了菜单项，菜单关闭，弹窗从不出现，也没有任何可见报错」，而本地 16 个测试套件全绿。
+
+教训：凡是「挂载时返回 null、之后才渲染内容」的常驻参与者（overlay、条件卡片），任何 hook 放在条件 return 之下都会造成 hook 数量漂移，这是 Rules of Hooks 的经典事故形。修法固定：先调用全部 hook，守卫与提前返回放最后。测试替身要能拦住它：fake React 的 useState/useEffect/useCallback/useMemo/useRef 全部要消耗槽位，mount 夹具重渲染要归零计数并与首次数量比较，不一致即抛错——只给 useState 计数的桩件恰好放走这类 bug。排查手法同样值得记录：出现「操作无反应且无报错」时，先给组件的挂载/每次渲染/元素构建埋点确认执行到了哪一步，再去想样式或路由；「渲染函数被调用但产物未出现」几乎总是渲染中途抛错被边界吞了。
+
+
 ## LES-005 — 2026-11-22 — 删除会话时，dispose 阶段的 flush 会把刚删掉的目录重建回来
 
 背景：实现 `deleteSession` 时，先 `rm -rf` 会话目录、再让活动会话走正常 dispose，结果目录又出现了——持久化层在 `session/disposed` 时做最后一次 drain，`open(path,'a')` 会把不存在的日志当成新文件创建，于是留下一个没有 header 的坏日志（若整个目录已被删，则 append 报 ENOENT 并把 writer 卡死）。

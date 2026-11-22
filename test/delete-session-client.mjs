@@ -185,18 +185,18 @@ check('deleteSession is restart-scoped like the picker', feature?.restart === tr
   check('the dialog is a warning', modal?.props?.tone === 'warning');
   check('the dialog names the session', textOf(nodes).includes('Dangerous'));
   check('a running session is called out', textOf(nodes).includes('deleteSession.running'));
-  check('the warning is repeated', textOf(nodes).includes('deleteSession.warning'));
-  check('the first step asks for an acknowledgement', flatten(nodes).some((node) => typeof node === 'object' && node.props?.type === 'checkbox'));
-  check('the acknowledgement has its own sentence', textOf(nodes).includes('deleteSession.ack'));
-  check('the body copy is not repeated as the acknowledgement', nodes.filter((node) => node === 'deleteSession.body:X').length === 0);
+  check('the warning states no undo', textOf(nodes).includes('deleteSession.warning'));
+  // One step only: no checkbox gate, no second dialog, the red button itself
+  // is the confirmation.
+  check('no acknowledgement checkbox', flatten(nodes).some((node) => typeof node === 'object' && node.props?.type === 'checkbox') === false);
+  check('no continue step exists', textOf(nodes).includes('deleteSession.ack') === false && textOf(nodes).includes('deleteSession.finalTitle') === false);
 
   const buttons = flatten(nodes).filter((node) => typeof node === 'object' && node.type === 'Button');
   check('the dialog offers cancel', buttons.some((button) => labelOf(button).includes('deleteSession.cancel')));
-  const next = buttons.find((button) => labelOf(button).includes('deleteSession.confirm'));
-  check('the dialog offers a continue step', next !== undefined);
-  check('the continue step is dangerous', String(next?.props?.className).includes('pbp-dangerAction'));
-  check('the continue step is disabled until acknowledged', next?.props?.disabled === true);
-  check('the delete is not offered in the first step', !buttons.some((button) => labelOf(button).includes('deleteSession.final')));
+  const del = buttons.find((button) => labelOf(button).includes('deleteSession.delete'));
+  check('the delete button is offered immediately', del !== undefined);
+  check('the delete button is dangerous', String(del?.props?.className).includes('pbp-dangerAction'));
+  check('the delete button needs no prior step', del?.props?.disabled === false);
 }
 
 {
@@ -215,19 +215,10 @@ check('deleteSession is restart-scoped like the picker', feature?.restart === tr
   deleteRequest.set({ sessionId: 's9', title: 'Dangerous' });
   const dialog = mount(DeleteSessionDialog, { t });
   const first = dialog.render();
-  // Tick the acknowledgement through the real control, then continue.
-  const checkbox = first.find((node) => typeof node === 'object' && node.props?.type === 'checkbox');
-  checkbox.props.onChange({ target: { checked: true } });
-  const acknowledgedView = dialog.render();
-  const next = buttonsOf(acknowledgedView).find((button) => labelOf(button).includes('deleteSession.confirm'));
-  check('the continue step unlocks once acknowledged', next?.props?.disabled === false);
-  next.props.onClick();
-  const stage2 = dialog.render();
-  const modal = byType(stage2, 'Modal');
-  check('the second step repeats the confirmation title', modal?.props?.title === 'deleteSession.finalTitle');
-  const final = buttonsOf(stage2).find((button) => labelOf(button).includes('deleteSession.final'));
-  check('the second step offers the actual delete', final !== undefined);
-  final.props.onClick();
+  // One click: the Delete button in the very first view performs the delete.
+  const del = buttonsOf(first).find((button) => labelOf(button).includes('deleteSession.delete'));
+  check('one click on delete is enough', del !== undefined && del.props.disabled === false);
+  del.props.onClick();
   await flush();
   const post = calls.find((call) => call.url === '/dsh-pocket-kit/session-delete');
   check('the delete POSTs to the Host route', post?.init?.method === 'POST');
@@ -239,12 +230,7 @@ check('deleteSession is restart-scoped like the picker', feature?.restart === tr
   globalThis.fetch = async () => ({ ok: false, status: 500, json: async () => ({ error: 'boom' }) });
   deleteRequest.set({ sessionId: 's9', title: 'Dangerous' });
   const dialog = mount(DeleteSessionDialog, { t });
-  const first = dialog.render();
-  first.find((node) => typeof node === 'object' && node.props?.type === 'checkbox')
-    .props.onChange({ target: { checked: true } });
-  buttonsOf(dialog.render()).find((button) => labelOf(button).includes('deleteSession.confirm')).props.onClick();
-  const final = buttonsOf(dialog.render()).find((button) => labelOf(button).includes('deleteSession.final'));
-  final.props.onClick();
+  buttonsOf(dialog.render()).find((button) => labelOf(button).includes('deleteSession.delete')).props.onClick();
   await flush();
   const after = dialog.render();
   check('a refused delete keeps the dialog open', deleteRequest.value?.sessionId === 's9');
@@ -284,10 +270,7 @@ check('deleteSession is restart-scoped like the picker', feature?.restart === tr
   mod.apply(ctx);
   deleteRequest.set({ sessionId: 's9', title: 'Current' });
   const dialog = mount(DeleteSessionDialog, { t });
-  dialog.render().find((node) => typeof node === 'object' && node.props?.type === 'checkbox')
-    .props.onChange({ target: { checked: true } });
-  buttonsOf(dialog.render()).find((button) => labelOf(button).includes('deleteSession.confirm')).props.onClick();
-  buttonsOf(dialog.render()).find((button) => labelOf(button).includes('deleteSession.final')).props.onClick();
+  buttonsOf(dialog.render()).find((button) => labelOf(button).includes('deleteSession.delete')).props.onClick();
   await flush(20);
   check('deleting the open session moves to a survivor', opened.includes('s10'));
   check('the open session is not reopened', opened.includes('s9') === false);
@@ -319,10 +302,7 @@ check('deleteSession is restart-scoped like the picker', feature?.restart === tr
   mod.apply(ctx);
   deleteRequest.set({ sessionId: 's9', title: 'Only' });
   const dialog = mount(DeleteSessionDialog, { t });
-  dialog.render().find((node) => typeof node === 'object' && node.props?.type === 'checkbox')
-    .props.onChange({ target: { checked: true } });
-  buttonsOf(dialog.render()).find((button) => labelOf(button).includes('deleteSession.confirm')).props.onClick();
-  buttonsOf(dialog.render()).find((button) => labelOf(button).includes('deleteSession.final')).props.onClick();
+  buttonsOf(dialog.render()).find((button) => labelOf(button).includes('deleteSession.delete')).props.onClick();
   await flush(20);
   check('deleting the last session opens a blank one', started.length === 1);
   deleteRequest.set(null);
