@@ -29,10 +29,13 @@ const React = {
     if (!(slot in hookStore)) hookStore[slot] = typeof init === 'function' ? init() : init;
     return [hookStore[slot], (next) => { hookStore[slot] = typeof next === 'function' ? next(hookStore[slot]) : next; }];
   },
-  useEffect() {},
-  useCallback: (fn) => fn,
-  useMemo: (fn) => fn(),
-  useRef: (value) => ({ current: value }),
+  // Every hook kind consumes a slot, the way React's ledger does: a component
+  // that gains or loses a hook between renders MUST diverge from the recorded
+  // count. Stubs that skip counting would let a conditional-hook crash pass.
+  useEffect() { hookIndex += 1; },
+  useCallback: (fn) => { hookIndex += 1; return fn; },
+  useMemo: (fn) => { hookIndex += 1; return fn(); },
+  useRef: (value) => { if (hookIndex >= hookStore.length) hookStore[hookIndex] = { current: value }; return hookStore[hookIndex++]; },
 };
 
 const primitives = {
@@ -73,10 +76,19 @@ const render = (component, props) => { hookIndex = 0; hookStore = []; return fla
 const mount = (component, props) => {
   hookIndex = 0;
   hookStore = [];
+  let count = null;
+  const run = () => {
+    const nodes = flatten(component(props));
+    // React throws "rendered fewer/more hooks than the previous render" when
+    // an early return hides a hook. Stand in for the reconciler so the same
+    // mistake fails HERE instead of only in the live shell.
+    if (count === null) count = hookIndex;
+    else if (hookIndex !== count) throw new Error('hook count changed: ' + hookIndex + ' vs ' + count);
+    return nodes;
+  };
   return {
-    get nodes() { return flatten(component(props)); },
-    render() { hookIndex = 0; return flatten(component(props)); },
-    rewind() { hookIndex = 0; },
+    get nodes() { hookIndex = 0; return run(); },
+    render() { hookIndex = 0; return run(); },
   };
 };
 const buttonsOf = (nodes) => nodes.filter((node) => typeof node === 'object' && node.type === 'Button');
@@ -109,7 +121,29 @@ check('deleteSession is a feature', feature !== undefined);
 check('deleteSession is opt-in (default off)', feature?.defaultOn === false);
 check('deleteSession is restart-scoped like the picker', feature?.restart === true);
 
-// --- the menu row -------------------------------------------------------
+// --- hook-order regression (the live "no dialog" bug) -------------------
+
+{
+  // The live shell renders this participant ONCE with no request (it returns
+  // null), then again when a click publishes one. If any hook sat below the
+  // null-return, the second render changes the hook count and React drops the
+  // participant with no visible trace. Reproduce that transition here.
+  deleteRequest.set(null);
+  let crashed = null;
+  try {
+    const m = mount(DeleteSessionDialog, { t });
+    check('no request renders no dialog', m.nodes.length === 0);
+    deleteRequest.set({ sessionId: 's1', title: 'X' });
+    const nodes = m.render();
+    check('a request renders the dialog', nodes.length > 0);
+  } catch (error) {
+    crashed = error;
+  }
+  check('the dialog keeps its hook order when a request arrives', crashed === null);
+  deleteRequest.set(null);
+}
+
+// --- the menu row --// --- the menu row -------------------------------------------------------
 
 {
   const nodes = render(DeleteSessionMenuItem, {
