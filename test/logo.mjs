@@ -30,16 +30,16 @@ check('svg mime', logo.logoMime('a.SVG') === 'image/svg+xml');
 check('unknown mime falls back', logo.logoMime('a.bin') === 'application/octet-stream');
 
 // --- host harness ------------------------------------------------------
-function harness(options = {}) {
+// The child context carries only `webServer`: admission is the WebServer's job
+// since DSH 0.2.2-rc.2, so a handler here must not need a Connection at all.
+function harness() {
   const routes = [];
-  const rejection = options.rejection ?? (() => undefined);
   const ctx = {
     effect(fn) { return fn(); },
     inject(deps, body) {
       body({
         effect(fn) { fn(); },
         webServer: { register(spec) { routes.push(spec); return () => {}; } },
-        connection: { requestRejection: rejection },
       });
     },
     logger: { warn() {} },
@@ -98,11 +98,12 @@ function request(route, { method = 'GET', headers = {} } = {}) {
   check('405 advertises GET', res.headers.allow === 'GET');
 }
 {
-  const { ctx, routes } = harness({ rejection: () => 401 });
+  // Cross-origin/unauthenticated requests are refused by the WebServer before
+  // the handler runs, so the handler must never be the thing that fences a
+  // request. The route declares that policy on the registration instead.
+  const { ctx, routes } = harness();
   logo.applyCustomLogo(ctx, () => true);
-  const res = await request(routes[0]);
-  check('fenced request answers 401', res.statusCode === 401);
-  check('fenced request leaks no bytes', res.body === '');
+  check('declares required access on the registration', routes[0]?.auth === 'required');
 }
 
 // A missing bundled file must degrade to a 404, never to a crash.

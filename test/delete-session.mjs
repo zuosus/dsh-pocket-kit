@@ -109,7 +109,6 @@ function harness(options = {}) {
     inject: (deps, body) => body({
       effect: (fn) => fn(),
       webServer: { register(spec) { routes.push(spec); return () => {}; } },
-      connection: { requestRejection: () => options.rejection },
     }),
     logger: { warn() {} },
   };
@@ -170,11 +169,14 @@ const call = async (route, req, resObj = res()) => { await route.handler(req, re
 // --- fencing ------------------------------------------------------------
 
 {
-  const { ctx, routes } = harness({ rejection: 403 });
+  // Admission is the WebServer's decision since DSH 0.2.2-rc.2: it refuses a
+  // cross-origin or credential-less request before this handler runs, so the
+  // route states the policy on the registration and the handler never fences
+  // itself. A handler-side fence would throw on that DSH.
+  const { ctx, routes } = harness();
   applyDeleteSession(ctx, () => true);
-  const fenced = await call(routes[0], jsonReq({ sessionId: SID }));
-  check('a fenced request answers 403', fenced.statusCode === 403);
-  check('a fenced request deletes nothing', existsSync(dir1));
+  check('the route declares required access', routes[0]?.auth === 'required');
+  check('the route registers no auth callback of its own', typeof routes[0]?.auth === 'string');
 }
 
 // --- the happy path: files, cache, workspace ---------------------------

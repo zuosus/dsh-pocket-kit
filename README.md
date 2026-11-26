@@ -41,12 +41,20 @@ Details, HTTP surface and the "how it works" notes live in [docs/DETAIL.md](docs
 ## Develop
 
 ```sh
-npm test   # seventeen suites: host, config, client, render, banner, pin-switch, logo, logo-client, logo-live, resolve, plugin-dir, store-path, switches, switches-client, delete-session, delete-session-client, telemetry
+npm test   # eighteen suites: host, config, client, render, banner, pin-switch, logo, logo-client, logo-live, resolve, plugin-dir, store-path, switches, switches-client, delete-session, delete-session-client, telemetry, route-auth
 ```
 
 Add a feature: register it in `lib/features/index.js`, add its switch name to
 `SWITCH_KEYS` in `lib/config-file.js`, and add its copy keys to the client's
 dictionaries. See [docs/DETAIL.md](docs/DETAIL.md#adding-a-feature).
+
+A page-facing Host route is registered through `pageRoute()` in
+`lib/features/route-auth.js`; it declares `auth: "required"`, so the WebServer
+admits the request before the handler runs. Do not fence a request inside a
+handler.
+
+Requires DSH `^0.2.2-rc.2` (declared as `engines.dsh`): that release replaced
+`Connection.requestRejection` with the `WebRoute.auth` policy.
 
 ## License
 

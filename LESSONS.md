@@ -1,4 +1,16 @@
 <!-- APPEND-ONLY LOG: 新条目插入到此行之后 -->
+## LES-007 — 2026-11-26 — 用「旧 API 的桩」写的单元测试会把升级断裂整片放过去
+
+背景：DSH 升级到 0.2.3-alpha.2 后插件看起来「无法挂载」。真实原因是 5 条路由的 handler 都在调 0.2.2-rc.2 已删除的 `connection.requestRejection`，每次请求抛 TypeError，被 WebServer 兜底成空 400 且不打用户可见日志。开关文件读不到 → 设置页 `SwitchesPage` 因为 `values === undefined` 一直返回 null → 用户看到的是一张空白设置页，第一反应是「插件没挂上」。17 个测试套件当时全绿。
+
+为什么全绿：每个测试 harness 都自己造了 `connection: { requestRejection: () => undefined }`。桩提供的是「旧世界里该 API 存在」这个前提，于是被测代码调用它永远成功——测试验证的是桩，不是宿主。这类断裂的判据很明确：**桩里出现的 API 名，若在目标版本里已不存在，则测试对该 API 的存在性完全不设防**。
+
+教训：
+1. 升级宿主版本后，第一件事是拿桩里出现的每个服务方法去新宿主里 grep 一遍；不在的就是定时炸弹。
+2. 围栏/准入类断言要断言「注册上声明了什么」（`routes[0].auth === 'required'`），而不是断言「handler 收到拒绝后返回什么」——准入前移后，后者连能执行的前提都没了。
+3. 造桩时要按新宿主的真实形状造（`webServer` + 不含 requestRejection 的 connection），并加一条静态扫描断言源码里不出现旧调用；新增路由就不可能悄悄退回旧写法。
+4. 「插件挂不上」这类报告要先分清是 Host 装载失败、Client 注册失败，还是某条路由失败导致页面自渲染空——本例是第三种，Host 条目 fiberPhase 是 active，完全正常。
+
 
 ## LES-006 — 2026-11-23 — 「先空挂载、后有内容」的组件里，hook 不能放在 early return 之后；测试替身必须像 React 一样数 hook
 

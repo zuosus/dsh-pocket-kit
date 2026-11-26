@@ -41,10 +41,14 @@ Pocket Kit（口袋工具箱）— 一组彼此独立的 [DeepSeek Harness](http
 ## 开发
 
 ```sh
-npm test   # 十七个测试套件：host、config、client、render、banner、pin-switch、logo、logo-client、logo-live、resolve、plugin-dir、store-path、switches、switches-client、delete-session、delete-session-client、telemetry
+npm test   # 十八个测试套件：host、config、client、render、banner、pin-switch、logo、logo-client、logo-live、resolve、plugin-dir、store-path、switches、switches-client、delete-session、delete-session-client、telemetry、route-auth
 ```
 
 新增功能：在 `lib/features/index.js` 中注册，把开关名加入 `lib/config-file.js` 的 `SWITCH_KEYS`，并把文案键加入客户端的字典。详见 [docs/DETAIL.md](docs/DETAIL.md#adding-a-feature)。
+
+面向页面的 Host 路由一律通过 `lib/features/route-auth.js` 的 `pageRoute()` 注册，它会声明 `auth: "required"`，由 WebServer 在 handler 之前完成准入；不要在 handler 里自查请求来源。
+
+要求 DSH 版本 `^0.2.2-rc.2`（已写入 `engines.dsh`）：该版本用 `WebRoute.auth` 策略取代了 `Connection.requestRejection`。
 
 ## 许可证
 

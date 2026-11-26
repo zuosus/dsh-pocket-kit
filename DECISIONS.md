@@ -1,4 +1,24 @@
 <!-- APPEND-ONLY LOG: 新条目插入到此行之后 -->
+## DEC-009 — 2026-11-26 — 路由准入改由 WebRoute.auth 声明，不再在 handler 里自查
+
+背景：DSH 0.2.2-rc.2 删除了 `Connection.requestRejection`，准入判断前移到路由注册本身：`WebRoute.auth` 取 `'anonymous' | 'required' | 'deny'` 或同步选择器，默认 `'required'`，由 WebServer 在调用 handler 之前完成 Host/Origin 与凭据检查。本插件此前把 `connection.requestRejection(req)` 抄在 5 条 handler 里，升级后每条都抛 TypeError，被 WebServer 兜底成空 400。
+
+决定：新增 `lib/features/route-auth.js`，用 `pageRoute(path, handler)` 统一产出 `{ kind: 'exact', path, auth: 'required', handler }`。5 条路由（switches / logo / recovered-input / recovered-input-ack / session-delete）全部改为该工厂；`ctx.inject` 的依赖从 `["webServer", "connection"]` 收窄为 `["webServer"]`，去掉不再需要的 connection 硬依赖。
+
+理由：(1) 准入必须在 handler 之前发生——handler 里自查意味着被拒绝的请求已经进入业务代码；(2) `'required'` 与旧的 requestRejection 语义等价：跨源 403、无凭据 401，实测一致；(3) 显式写 `auth` 而不是依赖默认值，是因为漏写时默认值相同但代码里看不出围栏存在，评审会漏；(4) 单点工厂让新增路由不可能漏声明。
+
+验证：探测实例上带页面 cookie 时 5 条路由 200（switches 返回 values、logo 返回 127942 字节 image/png），无 cookie 401，带外源 Origin 403。
+
+## DEC-010 — 2026-11-26 — telemetry 不再读 ctx.version，只读自身 package.json
+
+背景：telemetry 在 apply 里 `typeof ctx?.version === "string"`。cordis 的插件 Context 对未声明服务属性会抛错（`cannot get property "version" without inject`），不是返回 undefined，所以这行让整个 feature 装不上并留一条 warn。而且即便读到，拿到的也是 DSH 的版本，不是本插件版本。
+
+决定：删除该分支，版本只来自 `readOwnVersion()`（读本包 package.json），测试断言心跳的 `ver` 等于本包 manifest 的 version。
+
+## DEC-011 — 2026-11-26 — 声明 engines.dsh，版本升到 1.2.1
+
+理由：路由准入依赖 `WebRoute.auth`，该字段 0.2.2-rc.2 才有。声明 `engines.dsh: "^0.2.2-rc.2"` 让更老的 Host 直接拒绝安装（incompatible-version），而不是装上之后 5 条路由全部 400。按升级指南要求，重编译/改动的插件应把 engines.dsh 下限设到引入该变更的版本。
+
 
 ## DEC-008 — 2026-11-23 — 删除确认改为就地锚定卡片，Enter 即确认
 

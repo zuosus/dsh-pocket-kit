@@ -46,8 +46,9 @@ With this feature on:
   own input actions, undo stack included), **Copy** (clipboard fallback) and
   **Dismiss**.
 
-The two routes are fenced with the composition's `connection.requestRejection`,
-the same Host/Origin plus login-cookie check the open-in-app routes rely on:
+The two routes declare `auth: "required"` on their registration (see
+`lib/features/route-auth.js`). The WebServer performs the same Host/Origin plus
+login-cookie check the open-in-app routes rely on, **before** the handler runs:
 
 ```
 GET  /dsh-pocket-kit/recovered-input?session=<id>
@@ -156,8 +157,8 @@ at the wrong file. Swapping the picture means replacing that file in the
 package.
 
 The bytes cannot come from the page — a browser cannot read a path inside an
-installed package — so the Host serves them on one same-origin route, fenced
-with `connection.requestRejection` like the open-in-app routes:
+installed package — so the Host serves them on one same-origin route that
+declares `auth: "required"` (see `lib/features/route-auth.js`):
 
 ```
 GET /dsh-pocket-kit/logo
@@ -170,7 +171,7 @@ GET /dsh-pocket-kit/logo
 | Staleness | Read per request, with an ETag and `no-cache`, so replacing the asset changes the picture instead of being pinned by the browser |
 | Switch off | Route answers 404; the sidebar renders DSH's `<FishLogo/>` and the hero renders the native hero fish |
 | Unreadable file | Route answers 404 and each mark falls back to its own native fish, so neither spot is ever blank |
-| Fencing | `requestRejection` refuses cross-origin/unauthenticated reads with 401/403 |
+| Fencing | `auth: "required"` makes the WebServer refuse cross-origin (403) and unauthenticated (401) reads before the handler runs |
 
 The route is installed unconditionally (the feature is registered `always` in
 `lib/features/index.js`), because the handler already checks the switch on every

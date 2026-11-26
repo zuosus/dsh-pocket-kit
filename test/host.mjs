@@ -42,7 +42,6 @@ const ctx = {
     body({
       effect(fn) { fn(); },
       webServer: { register(spec) { routes.push(spec); return () => {}; } },
-      connection: { requestRejection: () => undefined },
     });
   },
   on(event, listener) { if (event === 'session/event') listeners.push(listener); },

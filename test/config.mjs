@@ -41,7 +41,6 @@ const makeCtx = () => ({
       // The switches route is installed alongside the features; the harness
       // provides the seats it needs so apply() runs to completion.
       webServer: { register() { return () => {}; } },
-      connection: { requestRejection: () => undefined },
     });
   },
   on() {},
@@ -106,7 +105,6 @@ const liveCtx = {
       // The switches route and every feature install now consume this seat, so
       // the route list (not an inject count) is what the live assertions read.
       webServer: { register(spec) { routes.push(spec); return () => {}; } },
-      connection: { requestRejection: () => undefined },
     });
   },
   on() {},
