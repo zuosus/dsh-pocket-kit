@@ -1,4 +1,9 @@
 <!-- APPEND-ONLY LOG: 新条目插入到此行之后 -->
+## DEC-014 — 2026-11-27 — hero 图统一命名为 hero.png，按统一约定引用
+背景：仓库根的 README hero 图此前命名为 hero-pocket-kit.png，与系列插件统一约定不符。约定要求：文件名恰好为 hero.png、PNG 格式、位于仓库根目录，双语 README 均以 ./hero.png 引用，并列入 package.json 的 files。
+决定：用 git mv 将 hero-pocket-kit.png 重命名为 hero.png（保留 git 历史，不重建为新文件）；README.md 与 README.zh.md 的图片引用由 ./hero-pocket-kit.png 改为 ./hero.png；package.json 的 files 列表中 "hero-pocket-kit.png" 改为 "hero.png"。alt 文本保持原样（英文 "Pocket Kit hero"、中文 "Pocket Kit 横幅"）。
+理由：统一命名让各插件的 hero 引用方式一致，避免每个插件各用一个文件名；用 git mv 而非删除+新增保留图片历史；README 与 files 列表同步改名，确保 npm 发布仍包含该图且文档引用不失效。docs/DETAIL.md 与测试里的「hero 图 / hero brand mark」指向 logo 功能，与本文无关，未改动。历史条目（DEC-012/DEC-013）中出现的旧文件名按 append-only 约束保留原样，不在原文中改写。
+
 ## DEC-013 — 2026-11-27 — hero 图右侧改为工人师傅形象，去掉大黄鸭
 
 背景：DEC-012 的 hero 图直接沿用了 dsh-yazi 的「鲸鱼娘抱大黄鸭」右侧形象。用户指出大黄鸭是 Yazi 插件的专属元素，不适合工具箱插件，要求改成与「工具箱」相关的形象——把 deepseek 二次元女孩装扮成可爱的工人师傅、拿着工具箱。
