@@ -1,4 +1,19 @@
 <!-- APPEND-ONLY LOG: 新条目插入到此行之后 -->
+## DEC-016 — 2026-11-27 — hero 图去掉全部文字与技术细节，改为欢快干活的可爱女工人
+
+背景：DEC-014 的 hero 图左侧仍有 dsh-pocket-kit 标题、两行副标题和四个功能开关盒子等文字/技术元素，右侧工人形象是抱着工具箱站着。用户要求 hero 图不出现文字和技术细节，只要 DeepSeek 二次元形象打扮成可爱的女工人努力干活的样子，整体气氛欢快。
+
+决定：用 WorkBuddy 改图把整张 hero 图替换为纯角色场景——删掉全部标题、副标题、信息面板、开关盒子及文字；保留 DeepSeek 二次元女孩的身份特征（浅蓝长发、蓝眼睛、橙色安全帽、橙色工装背带裤），把她画成手拿扳手专注拧螺栓、笑容灿烂的可爱女工人；背景改为金色阳光、星星和漂浮的小工具，营造欢快有活力的气氛。文件名 hero.png、尺寸 1536x656、根目录位置与双语 README 引用不变。
+
+理由：去掉文字与技术细节让横幅聚焦品牌角色本身，纯画面比堆砌功能标签更轻快亲切；欢快干活的女工人形象延续工具箱插件「一组独立小工具」的定位，同时保持 DSH 系列角色视觉一致性。
+
+取代: DEC-014 中「左侧保留标题/副标题/四个开关盒子」的部分（DEC-015 的文件名与引用约定不变）。
+
+## DEC-015 — 2026-11-27 — hero 图统一命名为 hero.png，按统一约定引用
+背景：仓库根的 README hero 图此前命名为 hero-pocket-kit.png，与系列插件统一约定不符。约定要求：文件名恰好为 hero.png、PNG 格式、位于仓库根目录，双语 README 均以 ./hero.png 引用，并列入 package.json 的 files。
+决定：用 git mv 将 hero-pocket-kit.png 重命名为 hero.png（保留 git 历史，不重建为新文件）；README.md 与 README.zh.md 的图片引用由 ./hero-pocket-kit.png 改为 ./hero.png；package.json 的 files 列表中 "hero-pocket-kit.png" 改为 "hero.png"。alt 文本保持原样（英文 "Pocket Kit hero"、中文 "Pocket Kit 横幅"）。
+理由：统一命名让各插件的 hero 引用方式一致，避免每个插件各用一个文件名；用 git mv 而非删除+新增保留图片历史；README 与 files 列表同步改名，确保 npm 发布仍包含该图且文档引用不失效。docs/DETAIL.md 与测试里的「hero 图 / hero brand mark」指向 logo 功能，与本文无关，未改动。历史条目（DEC-012/DEC-013）中出现的旧文件名按 append-only 约束保留原样，不在原文中改写。
+
 ## DEC-014 — 2026-11-27 — hero 图功能示意改为并列开关，去掉流程箭头
 
 背景：DEC-013 的 hero 图里四个功能盒子用箭头串成一条链，但 dsh-pocket-kit 的五个功能彼此独立、各自有开关，不存在先后依赖。用户指出这个「流程链」是错误的关系表达。
