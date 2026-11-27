@@ -4,6 +4,8 @@ English · [简体中文](README.zh.md)
 
 Pocket Kit (口袋工具箱) — a small collection of independent [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) features, each with its own switch on the plugin's Settings page (all on by default except the one that deletes data).
 
+![Pocket Kit hero](./hero-pocket-kit.png)
+
 ![Pocket Kit icon](icon.svg)
 
 ## Features

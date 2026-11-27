@@ -1,4 +1,12 @@
 <!-- APPEND-ONLY LOG: 新条目插入到此行之后 -->
+## DEC-012 — 2026-11-27 — 新增 README hero 图，沿用 dsh-yazi 的二次元鲸鱼娘形象
+
+背景：用户要求参考 dsh-yazi 的 hero 图，为 dsh-pocket-kit 也增加 hero image 并加入 README。dsh-yazi 的 hero 是一张 1536x656 的横幅：左侧标题/副标题/流程图，右侧抱黄色橡胶鸭的二次元鲸鱼娘。
+
+决定：从 dsh-yazi 的 hero-yazi.png 出发，用 WorkBuddy 改图只替换左侧文案与流程盒子（标题 dsh-pocket-kit；副标题两句；四个盒子 Pin Browse / Recover Input / Custom Logo / Telemetry），保留右侧角色、背景和黄色鸭。最终图保存为仓库根目录 hero-pocket-kit.png，双语 README 均在简介后插入引用。package.json 的 files 列表加入该 PNG 以保证 npm 发布包含此图。
+
+理由：沿用同一角色能让两个插件视觉上成系列；把图放在根目录并在 files 显式列出，避免像 dsh-yazi 那样 README 引用了未被打包的图片（其 files 未列 hero）。
+
 ## DEC-009 — 2026-11-26 — 路由准入改由 WebRoute.auth 声明，不再在 handler 里自查
 
 背景：DSH 0.2.2-rc.2 删除了 `Connection.requestRejection`，准入判断前移到路由注册本身：`WebRoute.auth` 取 `'anonymous' | 'required' | 'deny'` 或同步选择器，默认 `'required'`，由 WebServer 在调用 handler 之前完成 Host/Origin 与凭据检查。本插件此前把 `connection.requestRejection(req)` 抄在 5 条 handler 里，升级后每条都抛 TypeError，被 WebServer 兜底成空 400。

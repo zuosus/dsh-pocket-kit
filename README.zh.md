@@ -4,6 +4,8 @@
 
 Pocket Kit（口袋工具箱）— 一组彼此独立的 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 小功能，每个功能都能在插件设置页单独开关（除唯一会删除数据的那一项外，默认全部开启）。
 
+![Pocket Kit 横幅](./hero-pocket-kit.png)
+
 ![Pocket Kit 图标](icon.svg)
 
 ## 功能

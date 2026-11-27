@@ -25,7 +25,8 @@
     "docs",
     "icon.svg",
     "README.md",
-    "README.zh.md"
+    "README.zh.md",
+    "hero-pocket-kit.png"
   ],
   "dsh": {
     "bundle": {
