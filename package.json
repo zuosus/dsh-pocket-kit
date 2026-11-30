@@ -1,6 +1,6 @@
 {
   "name": "dsh-pocket-kit",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "private": false,
   "type": "module",
   "description": "Independent DeepSeek Harness features with their own switches: in-app directory picking, recovery of prompts swallowed by failed turns, and a bundled whale-girl logo for the sidebar corner and new-conversation headline.",
