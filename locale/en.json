@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Pocket Kit",
-    "description": "A collection of unrelated small features in one plugin, each independently switchable in Settings: recover a user prompt swallowed by a failed turn, show a dim running/total session count on Workspace rows, pin the workspace directory picker to the in-app browser, replace the sidebar corner logo with the bundled whale-girl artwork, permanently delete a session behind a confirmation dialog (opt-in), and send an anonymous daily usage heartbeat (on by default, opt-out).",
+    "description": "A collection of unrelated small features in one plugin, each independently switchable in Settings: recover a user prompt swallowed by a failed turn, show a dim running/unarchived/all session count on Workspace rows, pin the workspace directory picker to the in-app browser, replace the sidebar corner logo with the bundled whale-girl artwork, permanently delete a session behind a confirmation dialog (opt-in), and send an anonymous daily usage heartbeat (on by default, opt-out).",
     "detail": "docs/DETAIL.md"
   }
 }

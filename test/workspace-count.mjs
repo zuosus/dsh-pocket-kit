@@ -134,18 +134,27 @@ const workspaces = [
 const archived = ['s4'];
 
 const counts = countWorkspaceSessions(list, workspaces, archived, 'blank', undefined);
-check('subagents, archives and the account of a Session the list has not delivered yet stay out',
-  counts.get('w1').total === 3);
-check('running sessions are the numerator', counts.get('w1').active === 1);
-check('a Workspace whose only Session is archived reads as empty',
-  counts.get('w2').total === 0 && counts.get('w2').active === 0);
-check('a loose Session lands in the ungrouped bucket', counts.get('').total === 1 && counts.get('').active === 0);
+// w1 accounts s1 (running), s2, s3 (subagent), s4 (archived), blank (the
+// current blank), and 'ghost' (not yet in the list). So:
+//   running  = s1                              -> 1
+//   unarchived (visible) = s1, s2, blank       -> 3
+//   all (archived + unarchived) = plus s4      -> 4
+check('subagents and Sessions the list has not delivered yet stay out of all three',
+  counts.get('w1').unarchived === 3 && counts.get('w1').all === 4);
+check('running sessions are the first number', counts.get('w1').active === 1);
+check('an archived Session counts only toward the third number',
+  counts.get('w1').all === counts.get('w1').unarchived + 1);
+check('a Workspace whose only Session is archived reads 0/0/1',
+  counts.get('w2').active === 0 && counts.get('w2').unarchived === 0 && counts.get('w2').all === 1);
+check('a loose Session lands in the ungrouped bucket',
+  counts.get('').active === 0 && counts.get('').unarchived === 1 && counts.get('').all === 1);
 check('a Workspace with no sessions of its own is still listed', counts.has('w2'));
 
 // The sidebar shows a blank row only for the Session on screen, so the count
 // must follow: the same data with no current Session loses that member.
 const noCurrent = countWorkspaceSessions(list, workspaces, archived, undefined, undefined);
-check('a blank that is not the current Session is not counted', noCurrent.get('w1').total === 2);
+check('a blank that is not the current Session is not counted in any slot',
+  noCurrent.get('w1').unarchived === 2 && noCurrent.get('w1').all === 3);
 
 // The status table is the source the row dots render from; it outranks the
 // list summary, so a Session the Host says stopped is not counted as running.
@@ -160,17 +169,17 @@ const row2 = workspaceRow('w2');
 const rowLoose = workspaceRow('');
 root.appendChild(row1); root.appendChild(row2); root.appendChild(rowLoose);
 
-const hint = (active, total) => active + ' running of ' + total;
+const hint = (active, unarchived, all) => active + ' running, ' + unarchived + ' unarchived, ' + all + ' total';
 const painted = paintWorkspaceCounts(root, counts, hint);
 const span1 = row1.querySelector('[' + COUNT_ATTR + ']');
-check('a count is painted on a row with sessions', painted === 2 && span1 !== null);
-check('the text is the dim x/y the row is missing', span1.textContent === '1/3');
+check('a count is painted on every row with an eligible Session', painted === 3 && span1 !== null);
+check('the text is the dim x/y/z the row is missing', span1.textContent === '1/3/4');
 check('the span is marked so a repaint finds it back', span1.getAttribute(COUNT_ATTR) === '1');
-check('the span explains itself on hover', span1.getAttribute('title') === '1 running of 3');
+check('the span explains itself on hover', span1.getAttribute('title') === '1 running, 3 unarchived, 4 total');
 check('the count sits before the hover-only action strip, not after it',
   Array.from(row1.children).indexOf(span1) === 3 && row1.children.length === 5);
-check('an empty Workspace gets no number', row2.querySelector('[' + COUNT_ATTR + ']') === null);
-check('the ungrouped bucket is counted too', rowLoose.querySelector('[' + COUNT_ATTR + ']')?.textContent === '0/1');
+check('an archived-only Workspace still shows 0/0/1', row2.querySelector('[' + COUNT_ATTR + ']')?.textContent === '0/0/1');
+check('the ungrouped bucket is counted too', rowLoose.querySelector('[' + COUNT_ATTR + ']')?.textContent === '0/1/1');
 check('without an action strip the count still trails the title',
   Array.from(rowLoose.children).indexOf(rowLoose.querySelector('[' + COUNT_ATTR + ']')) === 3
   && Array.from(rowLoose.children)[2].className === 'projectText');
@@ -182,16 +191,30 @@ const later = countWorkspaceSessions(
 );
 const repainted = paintWorkspaceCounts(root, later, hint);
 check('a repaint updates the number in place',
-  row1.querySelector('[' + COUNT_ATTR + ']')?.textContent === '2/3'
-  && row1.querySelectorAll('[' + COUNT_ATTR + ']').length === 1 && repainted === 2);
+  row1.querySelector('[' + COUNT_ATTR + ']')?.textContent === '2/3/4'
+  && row1.querySelectorAll('[' + COUNT_ATTR + ']').length === 1 && repainted === 3);
+
+// Archiving a running session moves it from the first/second slot to the third
+// without changing `all`.
+const archivedNow = countWorkspaceSessions(
+  list, workspaces, [...archived, 's1'], 'blank', undefined,
+);
+check('archiving a running session moves it out of running and unarchived but keeps all',
+  archivedNow.get('w1').active === 0 && archivedNow.get('w1').unarchived === 2
+  && archivedNow.get('w1').all === 4);
 
 // Rows come and go (collapse, filter, workspace deleted); a stale span must not
-// outlive the count it described.
-row2.appendChild((() => { const s = el('span'); s.setAttribute(COUNT_ATTR, '1'); s.textContent = '9/9'; return s; })());
+// outlive the count it described. Withdraw w2 by giving it no eligible sessions
+// in a fresh snapshot, exactly what countWorkspaceSessions returns for it.
+const shrunk = countWorkspaceSessions(
+  list,
+  [{ workspaceId: 'w1', sessionIds: ['s1', 's2', 's4'] }, { workspaceId: 'w2', sessionIds: [] }],
+  archived, 'blank', undefined,
+);
 check('a span whose Workspace has nothing to show is withdrawn',
-  paintWorkspaceCounts(root, new Map([['w1', { active: 2, total: 3 }]]), hint) === 1
+  paintWorkspaceCounts(root, shrunk, hint) === 2
   && row2.querySelector('[' + COUNT_ATTR + ']') === null);
-check('clearing removes every span', clearWorkspaceCounts(root) === 1
+check('clearing removes every span', clearWorkspaceCounts(root) === 2
   && root.querySelectorAll('[' + COUNT_ATTR + ']').length === 0);
 check('painting an empty tree is a no-op', paintWorkspaceCounts(el('div'), counts, hint) === 0
   && clearWorkspaceCounts(el('div')) === 0);
@@ -210,8 +233,9 @@ check('both dictionaries carry its copy', dicts !== undefined
   && ['zh', 'en'].every((lang) => Object.hasOwn(dicts[lang], 'feature.workspaceCounts.label')
     && Object.hasOwn(dicts[lang], 'feature.workspaceCounts.description')
     && Object.hasOwn(dicts[lang], 'feature.workspaceCounts.hint')));
-check('the hint interpolates both numbers', dicts?.zh?.['feature.workspaceCounts.hint']?.includes('{active}') === true
-  && dicts?.en?.['feature.workspaceCounts.hint']?.includes('{total}') === true);
+check('the hint interpolates all three numbers',
+  ['{active}', '{unarchived}', '{all}'].every((k) => dicts?.zh?.['feature.workspaceCounts.hint']?.includes(k) === true)
+  && ['{active}', '{unarchived}', '{all}'].every((k) => dicts?.en?.['feature.workspaceCounts.hint']?.includes(k) === true));
 
 // The stylesheet must carry the dim styling, since a bare <span> would render
 // in the row's primary ink and shout instead of recede.

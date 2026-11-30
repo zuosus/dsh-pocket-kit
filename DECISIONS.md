@@ -1,5 +1,19 @@
 <!-- APPEND-ONLY LOG: 新条目插入到此行之后 -->
 
+## DEC-018 — 2026-12-01 — 工作区会话数改为 x/y/z = 运行中/未归档/全部
+
+背景：用户指出 DEC-017 对 `x/y` 的语义理解错了。「active」指的是未归档，而不是正在运行；「all」指的是已归档 + 未归档。用户进一步要求改为三个数字：`x/y/z`，分别表示运行中 / 未归档 / 全部。
+
+决定：
+- `countWorkspaceSessions` 返回 `{ active, unarchived, all }`；归档会话只计入 `all`，从 `unarchived` 移出，运行中若被归档则也移出 `active`，使三个数字逐层嵌套 `x ⊆ y ⊆ z`。子代理仍一律排除，空白会话仍只有当前那一个计入。
+- 绘制文本从 `x/y` 改为 `x/y/z`，悬停提示同时解释三个数字；中英文设置页文案同步更新。
+- 完全为空的工作区不画数字；只有一个已归档会话的工作区现在显示 `0/0/1`（此前因为只算可见会话而完全不画）。
+- 单元测试与 Playwright fixture 全部改用三数字断言，包含「归档一个会话让它从 y 移到 z」的场景。
+
+理由：用户的「活跃」是归档维度（未归档），而不是运行状态；把运行中作为前缀既保留了运行信息，又让三个数字形成清晰的包含关系。DEC-017 中关于无插槽、DOM 装饰、数据来源与 inject 的决策不变。
+
+取代：DEC-017 中「x=运行中、y=侧边栏可见会话」的语义部分；其余部分继续有效。
+
 ## DEC-017 — 2026-11-30 — 工作区会话数采用页面端 DOM 装饰，不做 Host 模块
 
 背景：用户要求「group by workspace/tree 时在工作区标题旁加一段灰色的 x/y 表示当前活跃/全部会话」。检查 DSH 的 Client Slots 后确认：`sidebar.workspaces` 是 ui-workspace 用整个 `WorkspaceBrowser` 填充的 `single` 座位，它声明的子座位只覆盖 Session 行（`sidebar.workspaces.session.row.action`、`sidebar.session.row.*`）；Workspace 标题行没有声明任何座位。想给工作区标题加内容，插件不能在框架里注册一个不存在的座位。

@@ -23,18 +23,24 @@ When a turn fails (error / interrupted / aborted) after you typed a prompt that 
 ### Workspace session counts — `workspaceCounts`
 
 When the sidebar groups sessions by Workspace or shows the Workspace tree, each
-Workspace header gets a dim `x/y` beside its name: `x` is how many of its
-sessions are running now, `y` how many the sidebar lists under it. Archived
-sessions and subagents are excluded from `y`, and a blank session counts only
-when it is the one on screen; running is read from the same status table the
-session row's own dot uses. The ungrouped bucket is counted too. A flat session
-list has no Workspace headers, so nothing is added there.
+Workspace header gets a dim `x/y/z` beside its name:
 
-Hovering the number explains it ("N running of M sessions"). The count is
-client-only and live: toggling the switch in Settings paints or removes the
-numbers immediately, with no restart.
+- `x` — running sessions
+- `y` — unarchived sessions
+- `z` — all sessions (unarchived + archived)
 
-[![Dim x/y counts on Workspace headers](docs/assets/workspace-counts.png)](docs/assets/workspace-counts.png)
+The numbers nest (`x ⊆ y ⊆ z`): an archived session moves from `y` to `z`, and
+a running session that is archived contributes only to `z`. Subagents are
+excluded throughout, and a blank session counts only when it is the one on
+screen; running is read from the same status table the session row's own dot
+uses. The ungrouped bucket is counted too. A flat session list has no Workspace
+headers, so nothing is added there.
+
+Hovering the number spells out all three ("N running, M unarchived, K total").
+The count is client-only and live: toggling the switch in Settings paints or
+removes the numbers immediately, with no restart.
+
+[![Dim x/y/z counts on Workspace headers](docs/assets/workspace-counts.png)](docs/assets/workspace-counts.png)
 
 ### Replace the logo marks — `customLogo`
 

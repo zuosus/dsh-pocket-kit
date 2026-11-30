@@ -54,7 +54,7 @@ login-cookie check the open-in-app routes rely on, **before** the handler runs:
 GET  /dsh-pocket-kit/recovered-input?session=<id>
 POST /dsh-pocket-kit/recovered-input/ack   { session, ids }
 ```
-### `workspaceCounts` — a dim `x/y` on Workspace headers
+### `workspaceCounts` — a dim `x/y/z` on Workspace headers
 
 Sidebar browsing is a `single` slot that ui-workspace fills with its own
 `WorkspaceBrowser`; its only child seats belong to **Session** rows
@@ -97,17 +97,22 @@ read is rejected and the count silently falls back to the list summary's
 that gate, so removing an inject name later fails rather than degrading
 quietly.
 
-Counting mirrors ui-workspace's `groupByWorkspace` and `sessionVisible` for the
-default archived view: subagents have no row, a blank Session counts only when
-it is on screen, and archived Sessions are hidden. Sessions owned by a
-Workspace are attributed to it; the rest land in the ungrouped bucket. An
-empty Workspace gets no number at all. The sidebar's `groupBy` lives in the
-`dsh.workspace.view.v5` store, whose bundle is not shipped as a resolvable
-package, so the code does not read it: in flat mode there are no `workspace:`
-rows and therefore nothing is painted, which is the wanted outcome without
-guessing the store's serialization format. `archivedFilter` is not read either,
-so "archived" always means the registry-global archived set; a user who chose
-to display archived rows will still see them excluded from `y`.
+Counting produces three numbers:
+
+- `x` (active) — running sessions;
+- `y` (unarchived) — sessions not in the registry-global archived set;
+- `z` (all) — unarchived + archived.
+
+They nest, `x ⊆ y ⊆ z`. An archived Session leaves `y` and lives only in `z`;
+if it was running it also leaves `x`. An empty Workspace (no eligible Session
+at all) gets no number. The count mirrors ui-workspace's `groupByWorkspace` and
+`sessionVisible` for membership: subagents have no row of their own and a blank
+Session counts only when it is on screen. Sessions owned by a Workspace are
+attributed to it; the rest land in the ungrouped bucket. The sidebar's
+`groupBy` lives in the `dsh.workspace.view.v5` store, whose bundle is not
+shipped as a resolvable package, so the code does not read it: in flat mode
+there are no `workspace:` rows and therefore nothing is painted, which is the
+wanted outcome without guessing the store's serialization format.
 
 A `MutationObserver` repaints when rows mount, fold or move; list/status
 subscriptions repaint when a session starts, stops, archives or changes

@@ -254,11 +254,11 @@ const sw = await p.evaluate(() => ({ path: window.__pbk.exports.__test.switchCac
 record('the switch file was read through the real route', sw.path === '/tmp/config.yaml', sw.path);
 record('the plugin stylesheet is in the document', sw.styleTag, JSON.stringify(sw));
 record('three workspace headers exist', painted.length === 3, JSON.stringify(painted.map((x) => x.key)));
-record('w1 reads 1/3 (subagent excluded, one running)', at('w1').text === '1/3', at('w1').text);
-record('the tooltip explains the numbers', at('w1').title === '1 running of 3 sessions', at('w1').title);
+record('w1 reads 1/3/3 (one running, three unarchived, subagent excluded)', at('w1').text === '1/3/3', at('w1').text);
+record('the tooltip explains all three numbers', at('w1').title === '1 running, 3 unarchived, 3 total sessions', at('w1').title);
 record('the count sits before the hover-only action strip', at('w1').index === 3 && at('w1').lastChildClass === 'rowActions', `${at('w1').index} of last=${at('w1').lastChildClass}`);
-record('a workspace whose only session is archived shows nothing', at('w2').text === null, at('w2').text);
-record('the ungrouped bucket is counted', at('').text === '0/1', at('').text);
+record('an archived-only workspace reads 0/0/1, not nothing', at('w2').text === '0/0/1', at('w2').text);
+record('the ungrouped bucket is counted', at('').text === '0/1/1', at('').text);
 record('the count does not change the row height', at('w1').height === 32 && at('w2').height === 32, at('w1').height);
 record('the count is dim tertiary ink', at('w1').color === 'rgb(129, 133, 140)', at('w1').color);
 record('figures are tabular, 11px, unwrapped, unflexed', at('w1').numeric.includes('tabular-nums') && at('w1').size === '11px' && at('w1').wrap === 'nowrap' && at('w1').flex === '0 0 auto', JSON.stringify([at('w1').numeric, at('w1').size, at('w1').wrap, at('w1').flex]));
@@ -281,7 +281,7 @@ const hovered = await p.evaluate(() => {
 });
 await p.screenshot({ path: SCREENSHOT_DIR + '/2-hover.png' });
 record('hover reveals the action strip in the fixture', hovered.visible);
-record('the count stays left of the action strip on hover', hovered.visible && hovered.left && hovered.order && hovered.text === '1/3', JSON.stringify(hovered));
+record('the count stays left of the action strip on hover', hovered.visible && hovered.left && hovered.order && hovered.text === '1/3/3', JSON.stringify(hovered));
 
 await p.evaluate(() => window.__pbk.addRow());
 await p.waitForTimeout(150);
@@ -290,7 +290,7 @@ const late = await p.evaluate(() => {
   return row ? (row.querySelector('[data-pbk-ws-count]') || {}).textContent || 'no span' : 'no row';
 });
 await p.screenshot({ path: SCREENSHOT_DIR + '/3-new-row.png' });
-record('a row rendered after mount is painted by the observer alone', late === '1/1', late);
+record('a row rendered after mount is painted by the observer alone', late === '1/1/1', late);
 
 await p.evaluate(() => {
   window.__pbk.status.table.set('s1', { running: true });
@@ -298,7 +298,7 @@ await p.evaluate(() => {
 });
 await p.waitForTimeout(120);
 const started = await p.evaluate(() => (document.querySelector('[data-row-key="workspace:w1"] [data-pbk-ws-count]') || {}).textContent);
-record('a session starting moves x with no DOM mutation at all', started === '2/3', started);
+record('a session starting moves x with no DOM mutation at all', started === '2/3/3', started);
 
 await p.evaluate(() => {
   window.__pbk.workspaces.archived.push('s3');
@@ -306,7 +306,7 @@ await p.evaluate(() => {
 });
 await p.waitForTimeout(120);
 const archived = await p.evaluate(() => (document.querySelector('[data-row-key="workspace:w1"] [data-pbk-ws-count]') || {}).textContent);
-record('archiving a session shrinks y', archived === '2/2', archived);
+record('archiving a session moves it from y to z, leaving x alone', archived === '2/2/3', archived);
 
 const spans = await p.evaluate(() => [...document.querySelectorAll('[data-row-key^="workspace:"]')]
   .map((row) => row.querySelectorAll('[data-pbk-ws-count]').length));
@@ -323,7 +323,7 @@ await p.evaluate(async () => {
   await new Promise((resolve) => setTimeout(resolve, 80));
 });
 const backOn = await p.evaluate(() => (document.querySelector('[data-row-key="workspace:w1"] [data-pbk-ws-count]') || {}).textContent);
-record('switching it back on repaints without a reload', backOn === '2/2', backOn);
+record('switching it back on repaints without a reload', backOn === '2/2/3', backOn);
 
 await p.evaluate(() => {
   document.getElementById('side').innerHTML = '<div class="sessionRow" data-row-key="session:s1"><span class="title">a flat session list</span></div>';
