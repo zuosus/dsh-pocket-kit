@@ -2,7 +2,7 @@
 
 [English](README.md) · 简体中文
 
-Pocket Kit（口袋工具箱）— 一组彼此独立的 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 小功能，每个功能都能在插件设置页单独开关（除唯一会删除数据的那一项外，默认全部开启）。
+Pocket Kit（口袋工具箱）— 一组彼此独立的 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 小功能。所有开关收在 **设置 → 常规** 里的 **口袋工具箱** 可折叠子项中（和 dsh-retrace 一样），不再是单独的插件设置页；除唯一会删除数据的那一项外，默认全部开启。
 
 ![Pocket Kit 横幅](./hero.png)
 
@@ -57,7 +57,7 @@ Pocket Kit（口袋工具箱）— 一组彼此独立的 [DeepSeek Harness](http
 ## 开发
 
 ```sh
-npm test   # 十九个测试套件，最后一个是 workspace-count（DOM 替身）
+npm test   # 二十一个测试套件，最后一个是 workspace-count（DOM 替身）
 ```
 
 新增功能：在 `lib/features/index.js` 中注册，把开关名加入 `lib/config-file.js` 的 `SWITCH_KEYS`，并把文案键加入客户端的字典。详见 [docs/DETAIL.md](docs/DETAIL.md#adding-a-feature)。

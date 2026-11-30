@@ -44,6 +44,9 @@ const flatten = (node, out = [], depth = 0) => {
   return out;
 };
 const render = (Component, props) => { hookIndex = 0; hookStore = []; return flatten(Component(props)); };
+// A collapsible row keeps state between clicks. Reuse the same outer hook
+// frame so a click on the header followed by another render sees it.
+const renderWithHooks = (Component, props, slots) => { hookIndex = 0; hookStore = slots; return flatten(Component(props)); };
 const textOf = (nodes) => nodes.filter((n) => typeof n === 'string').join(' ');
 const typesOf = (nodes) => nodes.filter((n) => typeof n === 'object').map((n) => n.type);
 const findType = (nodes, type) => nodes.find((n) => typeof n === 'object' && n.type === type);
@@ -54,7 +57,7 @@ globalThis.fetch = async () => ({ ok: true, json: async () => ({ items: [] }) })
 const req = (id) => id === 'react' ? React : { Switch: 'Switch', Button: 'Button' };
 new Function('window', readFileSync(new URL('../lib/client.js', import.meta.url).pathname, 'utf8'))(globalThis.window);
 const mod = captured.factory(req);
-const { FeaturesSection, FeatureRow, RecoveryBanner } = mod.__test;
+const { FeaturesSection, FeatureRow, GeneralKitRow, RecoveryBanner } = mod.__test;
 const t = (k, p) => p?.reason ? k + ':' + p.reason : k;
 
 // --- Settings page -----------------------------------------------------
@@ -106,6 +109,36 @@ const readOnlySection = render(FeaturesSection, {
   t,
 });
 check('read-only config disables the switch', findType(readOnlySection, 'Switch')?.props.disabled === true);
+
+// --- the collapsible General row ---------------------------------------
+// Unlike a standalone page, the row starts CLOSED: it is one line among the
+// other General preferences, so six switches must not push them off-screen.
+// The header is a full-width button with a chevron; the file hint lives in
+// the expanded body and only shows when the file has a path.
+const generalHooks = [];
+const generalClosed = renderWithHooks(GeneralKitRow, { t, values: { inputRecovery: true }, onWrite: async () => true }, generalHooks);
+const generalClosedText = textOf(generalClosed);
+check('General row shows its title collapsed', generalClosedText.includes('general.title'));
+check('General row collapsed by default', typesOf(generalClosed).filter((x) => x === 'Switch').length === 0);
+const header = generalClosed.find((n) => typeof n === 'object' && n.type === 'button');
+check('General row has a header button', header !== undefined);
+check('General row header is collapsed to assistive tech', header?.props['aria-expanded'] === false);
+check('General row header has a label', typeof header?.props['aria-label'] === 'string');
+// Expand the row by invoking the header's onClick, then render again with the
+// same hook frame so useState sees the updated value.
+header?.props.onClick?.();
+const generalOpen = renderWithHooks(GeneralKitRow, { t, values: { inputRecovery: true }, onWrite: async () => true }, generalHooks);
+const generalOpenText = textOf(generalOpen);
+const headerOpen = generalOpen.find((n) => typeof n === 'object' && n.type === 'button');
+check('General row header expands on click', headerOpen?.props['aria-expanded'] === true);
+check('expanded row shows all six switches', typesOf(generalOpen).filter((x) => x === 'Switch').length === 6);
+check('expanded row shows the intro', generalOpenText.includes('page.intro'));
+check('expanded row shows the file hint', generalOpenText.includes('fileHint'));
+check('General row does not render a second page title', generalOpenText.includes('page.title') === false);
+check('expanded row keeps the restart hints', generalOpenText.includes('restartHint'));
+headerOpen?.props.onClick?.();
+const generalReclosed = renderWithHooks(GeneralKitRow, { t, values: {}, onWrite: async () => true }, generalHooks);
+check('General row collapses again', typesOf(generalReclosed).filter((x) => x === 'Switch').length === 0);
 
 // --- rows --------------------------------------------------------------
 const row = render(FeatureRow, { title: 'T', description: 'D', checked: true, disabled: false, failed: false, onChange: () => {}, t });

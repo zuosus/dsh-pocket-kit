@@ -1,5 +1,17 @@
 <!-- APPEND-ONLY LOG: 新条目插入到此行之后 -->
 
+## DEC-019 — 2026-12-01 — 设置入口从独立 Settings section 改为 General 里的可折叠行
+
+背景：本插件的开关较多（6 个），却像每个开关一个功能的小插件一样占用了一个独立的 Settings 导航项（`settings.section` + `settings.section.icon`），把 6 个开关抬成了与其他一级设置页（Sounds、Models 等）平级的入口。dsh-retrace 的既有做法更克制：向 `settings.general.item` 列表槽贡献一行。
+
+决定：移除独立的 `settings.section` 注册与导航图标，改为向 `settings.general.item` 注册一个 `order: 35`（retrace=30 之后、内建 action-cards=40 之前）的可折叠行 `GeneralKitRow`。行默认**收起**——一行标题 + 旋转箭头，展开才显示 6 个开关、文件提示与错误。开关读写链路（switch file route + switchCache + 乐观写入）完全不变，`FeaturesSection` 加 `showTitle` 参数复用，只去掉页标题（标题即行头）。
+
+理由与约束：
+- `settings.general.item` 是 list 槽，owner 不传任何 props，行自绘全部 UI（槽 catalog 明确说明）；行根元素自带 `border-bottom`，General section 的 CSS 会在列末把它剥掉，分隔线与内建行一致。
+- 行仍嵌在 `configForms.whileServed([NS])` effect 内：Host 不提供该命名空间时整行不出现，与原来「没有 Host 就没有设置页」的语义一致。
+- Host 的 `settings.configure({ auto: false })` 保留：Config 字段只是文件缺失时的回落值，不是主设置面，不能被自动生成的表单再暴露一份。
+- 行内文案复用 `general.title`（新键）与既有 `page.intro` / `restartHint` / `fileHint`；`SwitchesPage` 组件保留导出（测试与旧组合仍引用），但不再被任何槽使用。
+
 ## DEC-018 — 2026-12-01 — 工作区会话数改为 x/y/z = 运行中/未归档/全部
 
 背景：用户指出 DEC-017 对 `x/y` 的语义理解错了。「active」指的是未归档，而不是正在运行；「all」指的是已归档 + 未归档。用户进一步要求改为三个数字：`x/y/z`，分别表示运行中 / 未归档 / 全部。

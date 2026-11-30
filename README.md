@@ -2,7 +2,7 @@
 
 English · [简体中文](README.zh.md)
 
-Pocket Kit (口袋工具箱) — a small collection of independent [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) features, each with its own switch on the plugin's Settings page (all on by default except the one that deletes data).
+Pocket Kit (口袋工具箱) — a small collection of independent [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) features. All switches live in a collapsible **Pocket Kit** row under **Settings → General** (like dsh-retrace), not on a standalone Settings page; each is on by default except the one that deletes data.
 
 ![Pocket Kit hero](./hero.png)
 
@@ -65,7 +65,7 @@ Details, HTTP surface and the "how it works" notes live in [docs/DETAIL.md](docs
 ## Develop
 
 ```sh
-npm test   # nineteen suites, ending with workspace-count (DOM stand-in)
+npm test   # twenty-one suites, ending with workspace-count (DOM stand-in)
 ```
 
 Add a feature: register it in `lib/features/index.js`, add its switch name to

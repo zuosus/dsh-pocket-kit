@@ -92,7 +92,7 @@ check('empty ack is a no-op', await (async () => {
   return calls.fetch.length === before;
 })());
 
-// --- apply() installs the section and the dock -------------------------
+// --- apply() installs the General row, not a standalone section --------
 const registrations = [];
 const ctx = {
   effect(fn) { return fn(); },
@@ -112,13 +112,16 @@ const ctx = {
   },
 };
 exported.apply(ctx);
-check('registers the settings section', registrations.some((r) => r?.name === 'settings.section'));
+check('does not register a standalone settings section', registrations.some((r) => r?.name === 'settings.section') === false);
+check('does not register a standalone settings nav icon', registrations.some((r) => r?.name === 'settings.section.icon') === false);
+const general = registrations.find((r) => r?.name === 'settings.general.item');
+check('registers one General settings row', general !== undefined);
+check('General row id is namespaced', general?.id === 'dsh-pocket-kit');
+check('General row sits after Retrace (order > 30)', typeof general?.order === 'number' && general.order > 30);
+check('General row is a component', typeof general?.Component === 'function');
 check('registers the logo seat', registrations.includes('sidebar.brand.mark'));
 check('registers the hero brand mark seat', registrations.includes('conversation.hero.brand.mark'));
 check('registers the composer dock', registrations.some((r) => r?.name === 'conversation.input.dock'));
-check('section id is the namespace', registrations.some((r) => r?.name === 'settings.section' && r.id === 'dsh-pocket-kit'));
-check('registers the nav icon', registrations.some((r) => r?.name === 'settings.section.icon' && r.id === 'dsh-pocket-kit'));
-check('nav icon is an svg component', typeof registrations.find((r) => r?.name === 'settings.section.icon')?.Component === 'function');
 
 // --- the corner logo replaces the shell's mark -------------------------
 const brand = registrations.find((r) => r?.name === 'sidebar.brand.mark');

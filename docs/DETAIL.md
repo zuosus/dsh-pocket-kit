@@ -1,9 +1,10 @@
 # Pocket Kit — a small-feature collection
 
 `dsh-pocket-kit` (口袋工具箱) is a **collection of independent small features** for DeepSeek
-Harness, not a single-purpose plugin. Each feature has its own switch on the
-plugin's Settings page (`口袋工具箱` / `Pocket Kit`), and every switch is on
-by default — except `deleteSession`, which is opt-in because it destroys data.
+Harness, not a single-purpose plugin. Each feature has its own switch in the
+plugin's collapsible **Pocket Kit** row under **Settings → General**
+(`settings.general.item`; 口袋工具箱 / Pocket Kit), and every switch is on by
+default — except `deleteSession`, which is opt-in because it destroys data.
 
 Two parts ship together:
 
