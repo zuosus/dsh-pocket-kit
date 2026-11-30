@@ -33,6 +33,27 @@ function writeAt(path, text) {
   writeFileSync(path, text, 'utf8');
 }
 
+/** The page's switch list, read out of the Client bundle the same way test/client.mjs does. */
+async function loadClient() {
+  const React = {
+    createElement: (type, props, ...children) => ({ type, props: props ?? {}, children }),
+    Fragment: 'Fragment',
+    useState: (initial) => [typeof initial === 'function' ? initial() : initial, () => {}],
+    useEffect: () => {},
+    useCallback: (fn) => fn,
+    useMemo: (fn) => fn(),
+    useRef: (v) => ({ current: v }),
+  };
+  let captured = null;
+  const win = { __ModuleLoader__: { load: (spec) => { captured = spec; } } };
+  const fetch = globalThis.fetch;
+  globalThis.fetch = async () => ({ ok: true, json: async () => ({ values: {}, path: '', errors: [] }) });
+  new Function('window', readFileSync(new URL('../lib/client.js', import.meta.url), 'utf8'))(win);
+  const loaded = captured.factory((id) => (id === 'react' ? React : { Switch: 'Switch', Button: 'Button' }));
+  globalThis.fetch = fetch;
+  return loaded;
+}
+
 const mod = await import('../lib/config-file.js');
 const {
   resolveConfigFile,
@@ -59,8 +80,24 @@ check('an unset DSH_HOME falls back to ~/.dsh',
 // --- every feature switch is known ---------------------------------------
 
 check('every feature switch is tracked',
-  JSON.stringify(SWITCH_KEYS) === JSON.stringify(['customLogo', 'pinBrowsePicker', 'inputRecovery', 'deleteSession', 'telemetry']));
+  JSON.stringify(SWITCH_KEYS) === JSON.stringify(['customLogo', 'workspaceCounts', 'pinBrowsePicker', 'inputRecovery', 'deleteSession', 'telemetry']));
 check('the force-system switch is no longer tracked', SWITCH_KEYS.includes('forceSystemModelPicker') === false);
+
+// A switch on the Settings page that nothing reads would be a lie, and a
+// tracked switch with no row could never be turned off from the app. A feature
+// may be Client-only (`workspaceCounts` has no Host module), so parity is
+// against the page list, not the Host registry.
+{
+  const client = await loadClient();
+  const pageIds = client.FEATURES.map((f) => f.id);
+  check('every tracked switch has a Settings row', SWITCH_KEYS.every((key) => pageIds.includes(key)));
+  check('every Settings row is tracked', pageIds.every((id) => SWITCH_KEYS.includes(id)));
+  const { FEATURES: hostFeatures } = await import('../lib/features/index.js');
+  check('the page lists one row the Host does not install',
+    pageIds.filter((id) => !hostFeatures.some((f) => f.id === id)).join(',') === 'workspaceCounts');
+  check('the Host installs nothing the page does not know',
+    hostFeatures.every((f) => pageIds.includes(f.id)));
+}
 
 // --- reading -------------------------------------------------------------
 

@@ -139,14 +139,19 @@ const page = render(FeaturesSection, {
   t,
 });
 const switches = page.filter((n) => typeof n === 'object' && n.type === 'Switch');
-check('page renders one switch per feature', switches.length === 5);
+check('page renders one switch per feature', switches.length === 6);
 check('page renders no inputs (nothing to configure)', page.filter((n) => typeof n === 'object' && n.type === 'input').length === 0);
 check('page shows the logo feature label', page.some((n) => n === 'feature.customLogo.label'));
 check('page shows the logo feature description', page.some((n) => n === 'feature.customLogo.description'));
 
-// Every switch follows the config.
+// Every switch follows the config. The values come from the feature list, so a
+// switch added later cannot pass this check by being absent from a literal.
 const off = render(FeaturesSection, {
-  useConfig: (sel) => sel({ status: 'ready', writable: true, value: { customLogo: false, inputRecovery: false, pinBrowsePicker: false, telemetry: false } }),
+  useConfig: (sel) => sel({
+    status: 'ready',
+    writable: true,
+    value: Object.fromEntries(mod.FEATURES.filter((f) => f.defaultOn !== false).map((f) => [f.id, false])),
+  }),
   setField: async () => true,
   t,
 });

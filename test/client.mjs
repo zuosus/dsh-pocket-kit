@@ -57,7 +57,13 @@ const exported = captured.factory(requireShim);
 check('exports apply', typeof exported.apply === 'function');
 check('exports inject list', Array.isArray(exported.inject));
 check('inject has the settings seats', exported.inject.includes('configForms') && exported.inject.includes('slots'));
-check('feature list', exported.FEATURES.map((f) => f.id).join(',') === 'customLogo,pinBrowsePicker,inputRecovery,deleteSession,telemetry');
+// Cordis refuses a sub-service read unless it is declared explicitly. The
+// workspace count needs the status table to agree with the row's own dot.
+check('inject declares the session status sub-service', exported.inject.includes('uiSession.sessionStatus'));
+check('inject declares the workspace and session list services',
+  ['sessions', 'workspaces', 'uiSession'].every((name) => exported.inject.includes(name)));
+check('feature list', exported.FEATURES.map((f) => f.id).join(',') === 'customLogo,workspaceCounts,pinBrowsePicker,inputRecovery,deleteSession,telemetry');
+check('the workspace count switch is live, not restart-scoped', exported.FEATURES.find((f) => f.id === 'workspaceCounts')?.restart !== true);
 check('deleteSession is opt-in in the client too', exported.FEATURES.find((f) => f.id === 'deleteSession')?.defaultOn === false);
 check('the force-system switch is gone from the client', exported.FEATURES.some((f) => f.id === 'forceSystemModelPicker') === false);
 check('custom logo is not restart-scoped', exported.FEATURES.find((f) => f.id === 'customLogo')?.restart !== true);

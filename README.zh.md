@@ -20,6 +20,14 @@ Pocket Kit（口袋工具箱）— 一组彼此独立的 [DeepSeek Harness](http
 
 [![输入框上方的找回输入横幅](lib/assets/lost-input.png)](lib/assets/lost-input.png)
 
+### 工作区会话数 —— `workspaceCounts`
+
+侧边栏按工作区分组或用目录树时，每个工作区标题右边会多出一段灰色的 `x/y`：`x` 是这个工作区正在运行的会话数，`y` 是侧边栏为它列出的会话数。已归档会话和子代理不计入 `y`，空白会话只有当前打开的那一个才计入；运行与否取自会话行状态圆点所用的同一份状态表。未归组一栏也会计数。扁平列表没有工作区标题，因此不会出现这段文字。
+
+鼠标悬停在数字上会显示说明（「N running of M sessions」）。这个功能只在页面端运行且即时生效：在设置页切换开关会立刻画上或清除数字，无需重启。
+
+[![工作区标题上的灰色 x/y 会话数](docs/assets/workspace-counts.png)](docs/assets/workspace-counts.png)
+
 ### 更换 Logo —— `customLogo`
 
 把侧边栏左上角、以及新会话「探索未至之境」标题左侧的两处鲸鱼图标都换成插件自带的鲸鱼娘插画，图片位于 `lib/assets/whale-girl.png`。图片随包分发，且刻意不可配置——DSH 不要求 SVG，因为这些 Logo 是可接收任意元素的插槽，而不是文件路径。
@@ -43,7 +51,7 @@ Pocket Kit（口袋工具箱）— 一组彼此独立的 [DeepSeek Harness](http
 ## 开发
 
 ```sh
-npm test   # 十八个测试套件：host、config、client、render、banner、pin-switch、logo、logo-client、logo-live、resolve、plugin-dir、store-path、switches、switches-client、delete-session、delete-session-client、telemetry、route-auth
+npm test   # 十九个测试套件，最后一个是 workspace-count（DOM 替身）
 ```
 
 新增功能：在 `lib/features/index.js` 中注册，把开关名加入 `lib/config-file.js` 的 `SWITCH_KEYS`，并把文案键加入客户端的字典。详见 [docs/DETAIL.md](docs/DETAIL.md#adding-a-feature)。

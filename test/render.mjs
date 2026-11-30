@@ -75,7 +75,7 @@ check('pin switch still shows the restart hint', sectionText.includes('restartHi
 // rendered-text assertion cannot tell which rows produced it.
 const restartIds = mod.FEATURES.filter((f) => f.restart === true).map((f) => f.id).sort().join(',');
 check('both restart-scoped switches show the hint', restartIds === 'deleteSession,pinBrowsePicker');
-check('five switch rows', typesOf(section).filter((x) => x === 'Switch').length === 5);
+check('six switch rows', typesOf(section).filter((x) => x === 'Switch').length === 6);
 // Every default-on feature starts on; `deleteSession` is the one opt-in switch,
 // so it starts OFF even when the values object says nothing about it.
 const starts = Object.fromEntries(flatten(section)
@@ -87,8 +87,14 @@ check('every default-on switch starts on', Object.entries(starts)
 check('the opt-in delete switch starts off', starts['feature.deleteSession.label'] === false);
 check('the opt-in switch explains itself', sectionText.includes('feature.deleteSession.description'));
 
+// Every default-on switch, turned off from the Config, must read as off. Built
+// from the feature list, so a new switch cannot slip past this fixture by being
+// absent from a hand-written values object.
+const offValues = Object.fromEntries(
+  mod.FEATURES.filter((f) => f.defaultOn !== false).map((f) => [f.id, false]),
+);
 const offSection = render(FeaturesSection, {
-  useConfig: (sel) => sel({ status: 'ready', writable: true, value: { pinBrowsePicker: false, inputRecovery: false, customLogo: false, telemetry: false } }),
+  useConfig: (sel) => sel({ status: 'ready', writable: true, value: offValues }),
   setField: async () => true,
   t,
 });

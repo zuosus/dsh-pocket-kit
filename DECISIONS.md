@@ -1,4 +1,20 @@
 <!-- APPEND-ONLY LOG: 新条目插入到此行之后 -->
+
+## DEC-017 — 2026-11-30 — 工作区会话数采用页面端 DOM 装饰，不做 Host 模块
+
+背景：用户要求「group by workspace/tree 时在工作区标题旁加一段灰色的 x/y 表示当前活跃/全部会话」。检查 DSH 的 Client Slots 后确认：`sidebar.workspaces` 是 ui-workspace 用整个 `WorkspaceBrowser` 填充的 `single` 座位，它声明的子座位只覆盖 Session 行（`sidebar.workspaces.session.row.action`、`sidebar.session.row.*`）；Workspace 标题行没有声明任何座位。想给工作区标题加内容，插件不能在框架里注册一个不存在的座位。
+
+决定：
+- 在 `lib/client.js` 新增 `workspaceCounts`（默认开启、即时生效、无 Host 模块、无路由、无需重启），把 `x/y` 画进 ui-workspace 自己渲染的 `data-row-key="workspace:<id>"` 行里（未归组栏的 key 为空，即 `workspace:`）；`data-row-key` 同时是该行的虚拟化键，是稳定可用的挂钩。
+- 数字来自与侧边栏行相同的服务：`ctx.workspaces.list`（`items[].sessionIds`、`archivedSessionIds`）、`ctx.sessions.list`（`byId` 的 running / blank / origin / retainedBy），运行中优先取 `ctx.uiSession.sessionStatus`。计数规则镜像 ui-workspace 的 `groupByWorkspace` / `sessionVisible`：子代理不计数、空白会话只有当前那一个计数、默认归档视图排除已归档会话。
+- span 插在 `.projectText` 之后、`.rowActions` 之前，而不是最后：`.rowActions` 平时 `display:none`，悬停才出现，追加在最后会让数字在鼠标进入时位置跳动。无 `.rowActions` 的未归组行以 `.projectText` 为锚。MutationObserver 只负责行的挂载/折叠，列表与状态订阅负责数字本身的变化；自己产生的 mutation 按 `data-pbk-ws-count` 过滤以避免自激。
+- 不读取 `dsh.workspace.view.v5`：`@deepseek-ai/dsh-client-store` 未作为可解析包随应用发布，序列化格式无法验证。扁平列表没有工作区行，自然不画数字，无需猜测存储格式；`archivedFilter` 同样不读，所以「已归档」始终指全局归档集合（文档已明确这一简化）。
+- `SWITCH_KEYS` 与 Host `Config` 同步加键；测试由 FEATURES 列表派生开关值，避免新增开关时旧的手写 fixture 静默漏测。新增 `test/switches.mjs` 的开关/页面行奇偶校验，明确允许一个 Client-only 功能例外。
+
+理由：没有可用座位时，最贴近数据、最少侵入的方案是骑在壳自己写的行身份上；数字从壳渲染行的同一份快照计算，才不会和侧边栏出现不一致。把「客户端专属」写成显式例外，比为了对称而制造一个空的 Host 模块更诚实。Playwright 只能对复刻真实行结构的 fixture 页面做验证（运行中的 GUI 需要配对 token），因此这一限制写进 DETAIL.md 而不宣称完成了应用内验证。
+
+取代：无。新增 DEC-017。
+
 ## DEC-016 — 2026-11-27 — hero 图去掉全部文字与技术细节，改为欢快干活的可爱女工人
 
 背景：DEC-014 的 hero 图左侧仍有 dsh-pocket-kit 标题、两行副标题和四个功能开关盒子等文字/技术元素，右侧工人形象是抱着工具箱站着。用户要求 hero 图不出现文字和技术细节，只要 DeepSeek 二次元形象打扮成可爱的女工人努力干活的样子，整体气氛欢快。

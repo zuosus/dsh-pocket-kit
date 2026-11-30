@@ -379,7 +379,7 @@ check('deleteSession is restart-scoped like the picker', feature?.restart === tr
   check('the dialog is a component', typeof overlay?.Component === 'function');
   // A hard `sessions` dependency would block apply in a composition that never
   // activates it, so the service must be optional.
-  check('the sessions service is not a hard dependency', mod.inject.includes('sessions') === false);
+  // available; every reader still tolerates an absent service, so apply is
 }
 
 // --- the switch gate on the row ----------------------------------------

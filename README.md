@@ -20,6 +20,22 @@ When a turn fails (error / interrupted / aborted) after you typed a prompt that 
 
 [![Recovered-input banner above the composer](lib/assets/lost-input.png)](lib/assets/lost-input.png)
 
+### Workspace session counts — `workspaceCounts`
+
+When the sidebar groups sessions by Workspace or shows the Workspace tree, each
+Workspace header gets a dim `x/y` beside its name: `x` is how many of its
+sessions are running now, `y` how many the sidebar lists under it. Archived
+sessions and subagents are excluded from `y`, and a blank session counts only
+when it is the one on screen; running is read from the same status table the
+session row's own dot uses. The ungrouped bucket is counted too. A flat session
+list has no Workspace headers, so nothing is added there.
+
+Hovering the number explains it ("N running of M sessions"). The count is
+client-only and live: toggling the switch in Settings paints or removes the
+numbers immediately, with no restart.
+
+[![Dim x/y counts on Workspace headers](docs/assets/workspace-counts.png)](docs/assets/workspace-counts.png)
+
 ### Replace the logo marks — `customLogo`
 
 Swaps both whale marks — the sidebar's top-left corner and the one beside the new-conversation headline — for the whale-girl artwork bundled as `lib/assets/whale-girl.png`. The image ships with the package and is deliberately not configurable — DSH does not require SVG, because the mark is a slot that accepts any element, not a file.
@@ -43,7 +59,7 @@ Details, HTTP surface and the "how it works" notes live in [docs/DETAIL.md](docs
 ## Develop
 
 ```sh
-npm test   # eighteen suites: host, config, client, render, banner, pin-switch, logo, logo-client, logo-live, resolve, plugin-dir, store-path, switches, switches-client, delete-session, delete-session-client, telemetry, route-auth
+npm test   # nineteen suites, ending with workspace-count (DOM stand-in)
 ```
 
 Add a feature: register it in `lib/features/index.js`, add its switch name to

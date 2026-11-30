@@ -54,6 +54,80 @@ login-cookie check the open-in-app routes rely on, **before** the handler runs:
 GET  /dsh-pocket-kit/recovered-input?session=<id>
 POST /dsh-pocket-kit/recovered-input/ack   { session, ids }
 ```
+### `workspaceCounts` — a dim `x/y` on Workspace headers
+
+Sidebar browsing is a `single` slot that ui-workspace fills with its own
+`WorkspaceBrowser`; its only child seats belong to **Session** rows
+(`sidebar.workspaces.session.row.action`, `sidebar.session.row.*`). The
+Workspace/project header row declares **no** seat at all. Adding a new slot to
+the shell is out of scope for a plugin, so the count is a DOM decoration on the
+row ui-workspace already renders:
+
+```html
+<div class="projectRow" data-row-key="workspace:<workspaceId>" role="treeitem">
+  <span class="slot folder">…</span>
+  <span class="slot chevron">…</span>
+  <span class="projectText"><span class="title">…</span></span>
+  <span class="rowActions">…</span>   <!-- hover-only; absent for the ungrouped bucket -->
+</div>
+```
+
+`data-row-key` is the row's own identity (and its virtualization key), so it is
+a stable enough hook. The ungrouped bucket is the empty key:
+`data-row-key="workspace:"`. The painted span goes **after `.projectText` and
+before `.rowActions`**, never last: `.rowActions` is `display:none` until hover
+and appending after it would slide the number the moment the pointer arrives.
+The title cell is the fallback anchor when a row has no action strip.
+
+The numbers are read from the same services the sidebar's rows read from:
+
+- `ctx.workspaces.list.getSnapshot()` → `items` (each with its `workspaceId`
+  and `sessionIds`) and `archivedSessionIds`;
+- `ctx.sessions.list.getSnapshot()` → `ids`, `byId` (with `running`, `blank`,
+  `origin`, `retainedBy`), which also yields the current Session;
+- `ctx.uiSession.sessionStatus` → the status table a row's own dot uses; its
+  `running` outranks the list summary's.
+
+Cordis only exposes a service to a plugin that names it in `exports.inject`;
+sub-services must be named separately from their parent. The client therefore
+declares `uiSession`, `uiSession.sessionStatus`, `sessions` and `workspaces`
+(the same four ui-workspace declares). Without `uiSession.sessionStatus` the
+read is rejected and the count silently falls back to the list summary's
+`running`, which can disagree with the row's own dot. Both test suites model
+that gate, so removing an inject name later fails rather than degrading
+quietly.
+
+Counting mirrors ui-workspace's `groupByWorkspace` and `sessionVisible` for the
+default archived view: subagents have no row, a blank Session counts only when
+it is on screen, and archived Sessions are hidden. Sessions owned by a
+Workspace are attributed to it; the rest land in the ungrouped bucket. An
+empty Workspace gets no number at all. The sidebar's `groupBy` lives in the
+`dsh.workspace.view.v5` store, whose bundle is not shipped as a resolvable
+package, so the code does not read it: in flat mode there are no `workspace:`
+rows and therefore nothing is painted, which is the wanted outcome without
+guessing the store's serialization format. `archivedFilter` is not read either,
+so "archived" always means the registry-global archived set; a user who chose
+to display archived rows will still see them excluded from `y`.
+
+A `MutationObserver` repaints when rows mount, fold or move; list/status
+subscriptions repaint when a session starts, stops, archives or changes
+Workspace. All mutations this decorator makes carry `data-pbk-ws-count` and are
+filtered out, so a repaint cannot re-trigger itself. Turning the switch off
+removes every span immediately; turning it on repaints. This feature is
+**Client-only** — no Host module, no route, no restart — and is the one
+exception to the usual "one Host row + one Client row" rule in *Adding a
+feature* below.
+
+Verification: `test/workspace-count.mjs` drives the counting and painting
+functions against a DOM stand-in whose `children` is a live-collection lookalike
+(that detail caught a real browser bug: `HTMLCollection` has no `indexOf`).
+`test/workspace-count.browser.mjs` runs the shipped bundle in Chromium against
+a page reproducing ui-workspace's row markup, theme tokens and real CSS rules,
+then checks hover placement, a row added after mount, status/archive updates,
+and both switch directions with screenshots. The running app needs a pairing
+token, so the browser check uses a fixture rather than the live GUI; this is
+stated here instead of claiming in-app verification.
+
 ### Where plugin data lives
 
 Every file this package owns goes in **its own directory under
@@ -354,10 +428,20 @@ entirely offline against temp directories and stubbed clocks.
 
 ## Adding a feature
 
-1. Add `lib/features/<id>.js` exporting `apply(ctx, enabled)`.
-2. Add one row to `FEATURES` in `lib/features/index.js` (Host) and one row to
-   `FEATURES` in `lib/client.js` (Settings copy).
-3. Add the boolean to `Config` in `lib/index.js`:
+The usual shape is a Host half and a Client half. A purely page-side feature is
+the exception: `workspaceCounts` has no `lib/features/` module and no Host
+register row at all; it only needs its Client `FEATURES` row, its dictionaries
+and its `Config`/`SWITCH_KEYS` entries. Good practice there is a parity test —
+`test/switches.mjs` checks that every tracked switch has a Settings row and
+vice versa — so a switch cannot exist without somewhere to turn it off.
+
+1. Add `lib/features/<id>.js` exporting `apply(ctx, enabled)` (skip this for a
+   Client-only feature).
+2. Add one row to `FEATURES` in `lib/features/index.js` (Host, skip for a
+   Client-only feature) and one row to `FEATURES` in `lib/client.js` (Settings
+   copy).
+3. Add the boolean to `Config` in `lib/index.js` and, unless the page reads it
+   from somewhere else, to `SWITCH_KEYS` in `lib/config-file.js`:
 
    ```js
    export const Config = z.object({
