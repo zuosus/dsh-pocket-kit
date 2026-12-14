@@ -22,7 +22,7 @@ const defaults = Config({});
 // A volatile key is a live reference; unwrap it the way the Host does.
 const plain = (v) => (v !== null && typeof v === 'object' && typeof v.get === 'function' ? v.get() : v);
 check('the forceSystemModelPicker config key is gone', plain(defaults.forceSystemModelPicker) === undefined);
-check('the remaining switches default on', plain(defaults.inputRecovery) === true && plain(defaults.pinBrowsePicker) === true && plain(defaults.customLogo) === true && plain(defaults.telemetry) === true);
+check('the remaining switches default on', plain(defaults.inputRecovery) === true && plain(defaults.customLogo) === true && plain(defaults.telemetry) === true);
 check('the extraOccupants config key is gone', plain(defaults.extraOccupants) === undefined);
 
 const installed = [];
@@ -49,33 +49,35 @@ const makeCtx = () => ({
 
 const on = Config({});
 check('default inputRecovery on', on.inputRecovery.get() === true);
-check('default pinBrowsePicker on', on.pinBrowsePicker.get() === true);
+check('the removed picker switch is no longer a Config field', Object.hasOwn(defaults, 'pinBrowsePicker') === false);
 apply(makeCtx(), on);
-// Five features install by default: the four default-on ones plus `deleteSession`,
+// Four features install by default: the three default-on ones plus `deleteSession`,
 // which is off but `always` (its route checks the switch per request and answers
 // 404 while off). Its Settings row is restart-scoped; that is a UI promise, not
 // a reason to skip installing the route at boot.
-check('default installs every feature', installed.length === 5); // telemetry installs without an inject seat
+// Counts measured, not guessed (LES-002): removing the picker feature took the
+// baseline from 5/4/4/5 to 4/3/3/4.
+check('default installs every feature', installed.length === 4); // telemetry installs without an inject seat
 check('deleteSession installs while its switch is off', on.deleteSession.get() === false);
 
 // The switch file is the source of truth: a key it writes wins over Config.
 writeSwitchFile({ inputRecovery: false }, resolveConfigFile());
 installed.length = 0;
 apply(makeCtx(), Config({ inputRecovery: true }));
-check('the switch file beats a Config that says on', installed.length === 4);
+check('the switch file beats a Config that says on', installed.length === 3);
 
 // A key the file does not mention still falls back to the patch.
 writeSwitchFile({}, resolveConfigFile());
 installed.length = 0;
 apply(makeCtx(), Config({ inputRecovery: false }));
-check('Config is still the fallback for a key the file omits', installed.length === 4);
+check('Config is still the fallback for a key the file omits', installed.length === 3);
 // The file the off-case wrote must not leak into the cases below: a missing file
 // is the normal state, so remove it rather than leaving an empty mapping behind.
 rmSync(resolveConfigFile(), { force: true });
 
 installed.length = 0;
 apply(makeCtx(), undefined);
-check('undefined config installs defaults', installed.length === 5); // telemetry installs without an inject seat
+check('undefined config installs defaults', installed.length === 4); // telemetry installs without an inject seat
 
 // live flip: the enabled() predicate reads the reference each time
 installed.length = 0;

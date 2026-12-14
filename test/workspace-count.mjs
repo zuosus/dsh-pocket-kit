@@ -184,6 +184,29 @@ check('without an action strip the count still trails the title',
   Array.from(rowLoose.children).indexOf(rowLoose.querySelector('[' + COUNT_ATTR + ']')) === 3
   && Array.from(rowLoose.children)[2].className === 'projectText');
 
+// ui-workspace is a CSS-Module consumer, so the classes the shell actually
+// renders are not the bare local names. DSH 0.2.2-rc.2 changed the compiled
+// format from `_<local>_<hash>` to `<hash>_<local>`; a whole-token match found
+// neither, and the count silently fell through to the end of the row — behind
+// the hover-only strip, i.e. the exact slide-on-hover the anchor exists to
+// prevent. Paint into both real formats and into the old one.
+for (const [label, projectTextClass, rowActionsClass] of [
+  ['<hash>_<local>', 'JoiKIa_projectText', 'JoiKIa_rowActions'],
+  ['_<local>_<hash>', '_projectText_ab12cd', '_rowActions_ab12cd'],
+]) {
+  const root2 = el('div');
+  const hashed = el('div', { 'data-row-key': 'workspace:w1', role: 'treeitem' });
+  hashed.appendChild(el('span', { class: 'slot folder' }));
+  hashed.appendChild(el('span', { class: 'slot chevron' }));
+  hashed.appendChild(el('span', { class: projectTextClass }));
+  hashed.appendChild(el('span', { class: rowActionsClass }));
+  root2.appendChild(hashed);
+  paintWorkspaceCounts(root2, counts, hint);
+  const span = hashed.querySelector('[' + COUNT_ATTR + ']');
+  check('a CSS-Module row in the ' + label + ' format keeps the count ahead of the actions strip',
+    span !== null && Array.from(hashed.children).indexOf(span) === 3);
+}
+
 // A repaint on a MutationObserver-driven change must not stack spans.
 const later = countWorkspaceSessions(
   { ...list, byId: { ...list.byId, s2: { id: 's2', running: true } } },
@@ -221,7 +244,7 @@ check('painting an empty tree is a no-op', paintWorkspaceCounts(el('div'), count
 
 // --- switch and copy ------------------------------------------------------
 const ids = mod.FEATURES.map((f) => f.id).join(',');
-check('the switch is on the Settings page in order', ids === 'customLogo,workspaceCounts,pinBrowsePicker,inputRecovery,deleteSession,telemetry');
+check('the switch is on the Settings page in order', ids === 'customLogo,workspaceCounts,inputRecovery,deleteSession,telemetry');
 const feature = mod.FEATURES.find((f) => f.id === 'workspaceCounts');
 check('its copy keys are namespaced like the others',
   feature?.label === 'feature.workspaceCounts.label' && feature?.description === 'feature.workspaceCounts.description');

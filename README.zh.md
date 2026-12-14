@@ -10,10 +10,6 @@ Pocket Kit（口袋工具箱）— 一组彼此独立的 [DeepSeek Harness](http
 
 ## 功能
 
-### 固定目录选择器为应用内浏览 —— `pinBrowsePicker`
-
-让 *添加工作区* 始终使用应用内目录浏览器，而不是 macOS 系统文件选择器（系统自动选择器可能因代理或启动环境在不同启动之间切换）。修改这个开关需要重启 DSH；关闭后，下次启动会恢复系统默认。
-
 ### 找回被吞掉的输入 —— `inputRecovery`
 
 当某一轮在失败（error / interrupted / aborted）前已经吞掉了你发出的提示时，文字会被保存，并以「放回输入框」横幅重新显示在对话里。记录存在 `$DSH_HOME/plugins/dsh-pocket-kit/recovered-input.json`（`DSH_HOME` 未设置时才回退到 `~/.dsh`）；旧地址 `$DSH_HOME/dsh-pocket-kit/` 里的数据会在启动时一次性搬过去。
@@ -44,7 +40,7 @@ Pocket Kit（口袋工具箱）— 一组彼此独立的 [DeepSeek Harness](http
 
 在会话行的「…」菜单里加一项红色的**删除会话**。点开是在菜单行旁边就地弹出一个小确认卡片（不再居中大弹窗），写明会话名与「无法撤销」；按一下 Enter 或点红色「删除会话」按钮，会话就真的消失。Esc 或点卡片外部即取消：日志目录、投影缓存行、工作区记账（成员关系、置顶、归档）全部清掉。正在运行的会话会先被取消并 flush，避免删完之后又被回写重建。删掉的会话同时从侧边栏消失；如果删的正是当前打开的那个，界面会切到一个还在的会话上。
 
-**默认关闭**，因为这是本插件里唯一没有后悔药的动作——没有回收站，归档也不等于删除。在设置页打开 `deleteSession` 开关后**需要重启 DSH 才能生效**（和 `pinBrowsePicker` 开关一样，插件的 Host 部分在启动时加载）。
+**默认关闭**，因为这是本插件里唯一没有后悔药的动作——没有回收站，归档也不等于删除。在设置页打开 `deleteSession` 开关后**需要重启 DSH 才能生效**（插件的 Host 部分在启动时加载）。
 
 确认只有一步：菜单里点「删除会话」已经点名了目标会话，卡片就地出现、自动拿到键盘焦点，Enter 即确认、红色按钮点下去也确认。危险感由「默认关闭 + 红字样式 + 弹窗写明后果」承担，不再叠加勾选这类仪式。菜单项位置在 Fork 与 Copy ID 之间。
 
@@ -57,14 +53,18 @@ Pocket Kit（口袋工具箱）— 一组彼此独立的 [DeepSeek Harness](http
 ## 开发
 
 ```sh
-npm test   # 二十一个测试套件，最后一个是 workspace-count（DOM 替身）
+npm test   # 二十个测试套件，最后一个是与 DSH 版本的兼容性契约
 ```
 
 新增功能：在 `lib/features/index.js` 中注册，把开关名加入 `lib/config-file.js` 的 `SWITCH_KEYS`，并把文案键加入客户端的字典。详见 [docs/DETAIL.md](docs/DETAIL.md#adding-a-feature)。
 
 面向页面的 Host 路由一律通过 `lib/features/route-auth.js` 的 `pageRoute()` 注册，它会声明 `auth: "required"`，由 WebServer 在 handler 之前完成准入；不要在 handler 里自查请求来源。
 
-要求 DSH 版本 `^0.2.2-rc.2`（已写入 `engines.dsh`）：该版本用 `WebRoute.auth` 策略取代了 `Connection.requestRejection`。
+要求 DSH 版本 `^0.3.0-rc.2`（已写入 `engines.dsh`）。
+
+目录选择器**不再固定**。DSH 0.2.3-alpha.3 把 `directory-picker` 变成该交互的唯一组合点：它在每次启动时采样宿主事实，两个浏览器端 surface 都是常驻注册的 Component Factory，插件无法在不与自适应行冲突的前提下挂载指定交互。因此 *添加工作区* 跟随 DSH 自己的选择——受信任/远程/无显示 Linux 宿主使用应用内浏览器，本机环回桌面启动使用系统选择器。
+
+`npm test` 以 `test/dsh-compatibility.mjs` 收尾：它断言本插件用到的接口在**当前安装的版本**里仍然存在。由于安装包位于 `app.asar` 内、`PATH` 上的 Node 无法穿越该归档，这项检查通过 `DSH_NODE_EXECUTABLE` 读取安装目录；一旦新版移动了某个服务、事件、插槽或 CSS Module 类名，测试就会失败，而不是等到挂载时静默失效。
 
 ## 许可证
 

@@ -28,10 +28,10 @@ const check = (name, ok) => {
   else { fail += 1; console.log('  FAIL ' + name); }
 };
 
-check('registry lists every feature', FEATURES.map((f) => f.id).join(',') === 'customLogo,pinBrowsePicker,inputRecovery,deleteSession,telemetry');
+check('registry lists every feature', FEATURES.map((f) => f.id).join(',') === 'customLogo,inputRecovery,deleteSession,telemetry');
 check('deleteSession is opt-in', FEATURES.find((f) => f.id === 'deleteSession')?.defaultOn === false);
 check('deleteSession route is always installed', FEATURES.find((f) => f.id === 'deleteSession')?.always === true);
-check('pin feature is always installed', FEATURES.find((f) => f.id === 'pinBrowsePicker')?.always === true);
+check('the picker pin is gone', FEATURES.some((f) => f.id === 'pinBrowsePicker') === false);
 check('the force-system-model-picker feature is gone', FEATURES.some((f) => f.id === 'forceSystemModelPicker') === false);
 
 const listeners = [];

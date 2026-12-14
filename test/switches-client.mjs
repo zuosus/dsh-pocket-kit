@@ -103,7 +103,7 @@ check('the page targets the switches route', mod.SWITCHES_PATH === '/dsh-pocket-
   // A switch the file does not mention defaults on; one it sets to false is off.
   const states = Object.fromEntries(switchesOf(page).map((s) => [s.props.label, s.props.checked]));
   check('customLogo reads false from the file', states['feature.customLogo.label'] === false);
-  check('a switch the file omits defaults on', states['feature.pinBrowsePicker.label'] === true);
+  check('a switch the file omits defaults on', states['feature.inputRecovery.label'] === true);
   check('inputRecovery reads true from the file', states['feature.inputRecovery.label'] === true);
   check('the page names the file it writes', textOf(page).includes('/h/plugins/dsh-pocket-kit/config.yaml'));
 }

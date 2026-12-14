@@ -141,7 +141,7 @@ const getReq = (url) => ({
   // One install of the package's own Host body registers every feature route;
   // the three feature modules are installed by it, so counting here also
   // proves the registry still wires them.
-  const specs = installRoutes((ctx) => host.apply(ctx, { telemetry: false, pinBrowsePicker: false }));
+  const specs = installRoutes((ctx) => host.apply(ctx, { telemetry: false }));
   check('the package body registers every feature route', specs.length === 5);
   check('every route is exact', specs.every((spec) => spec.kind === 'exact'));
   check('no route declares anonymous access', specs.every((spec) => spec.auth !== 'anonymous'));
@@ -171,7 +171,7 @@ const getReq = (url) => ({
 }
 
 {
-  const routes = installRoutes((ctx) => host.apply(ctx, { telemetry: false, pinBrowsePicker: false }));
+  const routes = installRoutes((ctx) => host.apply(ctx, { telemetry: false }));
   const switches = routes.find((spec) => spec.path === host.SWITCHES_PATH);
   const res = recorder();
   let threw = null;

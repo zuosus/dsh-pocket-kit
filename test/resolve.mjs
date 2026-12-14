@@ -9,4 +9,4 @@ console.log('dsh.client.platform:', pkg.dsh.client.platform);
 const mod = await import('dsh-pocket-kit');
 console.log('host name:', mod.name, '| apply:', typeof mod.apply, '| Config:', typeof mod.Config);
 const cfg = mod.Config({});
-console.log('default switches:', cfg.inputRecovery.get(), cfg.pinBrowsePicker.get());
+console.log('default switches:', cfg.inputRecovery.get(), cfg.customLogo.get());

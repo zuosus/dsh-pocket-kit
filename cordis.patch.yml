@@ -1,29 +1,26 @@
-# Directory-picker composition for Pocket Kit, plus this package's own
-# Host/Client plugin body (the small-feature collection).
+# Pocket Kit's own plugin row (the small-feature collection).
 #
-# dsh-web-app composes `directory-picker` as
-# @deepseek-ai/dsh-host-directory-picker-auto, which samples the host once per
-# boot (bind host, remote-authority trust, SSH launch, display) and mounts
-# either the native OS chooser or the in-app browser. A Clash fake-ip / proxy
-# that changes the effective loopback or bind facts can therefore flip the
-# interaction between launches — the reported symptom is "Add workspace"
-# suddenly opening Finder instead of the built-in file manager.
+# This patch used to do two things: insert the plugin row below, and disable the
+# stock `directory-picker` row so the in-app browse backend could be pinned by a
+# `pinBrowsePicker` switch.
 #
-# The stock row is disabled here so exactly one interaction is mounted. Which
-# one is chosen by the `pinBrowsePicker` switch in lib/features, during Host
-# boot: the pinned browse pair when it is on (the default), or a fresh mount of
-# the stock auto selector when it is off. Both are ordinary Loader entries; the
-# pair must be mounted together, because the Client surface has to be a row
-# when the page's boot graph is composed.
-
-- id: directory-picker
-  name: '@deepseek-ai/dsh-host-directory-picker-auto'
-  disabled: true
+# The pin is gone. DSH 0.2.3-alpha.3 changed the directory picker so that the
+# adaptive row (`@deepseek-ai/dsh-host-directory-picker-auto`) is the ONLY way to
+# compose an interaction: it samples host facts once per boot and publishes the
+# choice to each page, and both browser surfaces are always-registered Component
+# Factories of the web-app bundle rather than Loader rows a plugin can insert.
+# There is no config field and no runtime override. Leaving our override in place
+# would mount a second `directoryPicker` backend beside the active adaptive row,
+# which fails loud at boot with a duplicate-service error.
+#
+# So this file is now only the plugin row. The picker follows DSH's own adaptive
+# choice (in-app browser on a trusted/remote/Linux host, the OS chooser for an
+# attended loopback desktop launch).
 
 - insert:
     # This package's own plugin body: the small-feature collection. Its Host
-    # half installs the enabled features (lib/index.js + lib/features/*) and,
-    # with them, the directory-picker composition above; its `dsh.client`
-    # entry contributes the Settings page with one switch per feature.
+    # half installs the enabled features (lib/index.js + lib/features/*); its
+    # `dsh.client` entry contributes the Settings row with one switch per
+    # feature.
     - id: dsh-pocket-kit
       name: dsh-pocket-kit

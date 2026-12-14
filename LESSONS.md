@@ -1,4 +1,19 @@
 <!-- APPEND-ONLY LOG: 新条目插入到此行之后 -->
+## LES-008 — 2026-12-15 — 「插件升级后消失」先看 engines 闸门；兼容性测试必须读真实安装
+
+背景：DSH 升到 0.3.0-rc.2 后本插件在设置里整行不见，`list_plugins` 里也没有条目，`plugin_manager.set_plugin` 报 `unknown-plugin`。21 个测试套件当时全绿。根因有两层，且第二层被第一层完全掩盖：
+
+1. `engines.dsh` 还是 `^0.2.2-rc.2`。SemVer 预发布语义下 `0.3.0-rc.2` 不落在该范围内，宿主在组合阶段跳过整个 bundle——不是激活失败，是**没有行**。所以任何「插件报错」方向的排查都会扑空。
+2. 放宽版本号后才会撞上真正的 API 断裂：目录选择器固定机制在 0.2.3-alpha.3 已被移除（自适应行成为唯一组合点，浏览器 surface 改为常驻 Factory）。旧 patch 会在启动时制造重复 `directoryPicker` 服务。
+
+为什么全绿：套件全部只跑本仓库代码，从不问「宿主里还有没有这个东西」。LES-007 记的正是同一类事故——桩提供的是「旧世界仍然存在」这个前提。这次连桩都不涉及，纯属没人核对安装目录。
+
+教训：
+1. 升级宿主后第一件事是 `cordis_inspect` 的 `Runtime.getVersion` + 读 `docs/upgrade-guide/README.md`，然后**先核对 `engines.dsh`**。插件「整行不见」优先怀疑闸门，而不是代码异常。
+2. 兼容性测试要断言「被用到的表面在新宿主里仍存在」，并且**从安装目录读**，不要用桩。安装目录在 `app.asar` 里，`PATH` 上的 Node 无法穿越该归档（`existsSync` 直接 false，会静默走成 SKIP），必须用 `DSH_NODE_EXECUTABLE` + `ELECTRON_RUN_AS_NODE=1` 起子进程探测。跳过要打印 SKIP，绝不能算通过。
+3. 被删除的能力要区分「能替代」与「不能替代」。目录选择器固定属于后者：禁用自适应行后单独挂后端只服务 Host-only 服务，页面会完全没有选择器 surface——这比跟随宿主更差，所以正确动作是删除功能，而不是降级保留。
+4. 升级会静默打断「按类名/结构定位 DOM」的装饰型功能。本次 `projectText` / `rowActions` 的整 token 匹配因 CSS Module 类名格式从 `_<local>_<hash>` 变成 `<hash>_<local>` 而永不命中，症状是数字跑到 hover 才出现的动作条之后（视觉上是「hover 时跳动」），没有任何报错。这类锚点要按分隔段匹配并覆盖两种格式，测试 fixture 必须用**真实编译后的类名**，用裸 `projectText` 的替身会结构性漏测。
+
 ## LES-007 — 2026-11-26 — 用「旧 API 的桩」写的单元测试会把升级断裂整片放过去
 
 背景：DSH 升级到 0.2.3-alpha.2 后插件看起来「无法挂载」。真实原因是 5 条路由的 handler 都在调 0.2.2-rc.2 已删除的 `connection.requestRejection`，每次请求抛 TypeError，被 WebServer 兜底成空 400 且不打用户可见日志。开关文件读不到 → 设置页 `SwitchesPage` 因为 `values === undefined` 一直返回 null → 用户看到的是一张空白设置页，第一反应是「插件没挂上」。17 个测试套件当时全绿。

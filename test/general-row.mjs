@@ -81,7 +81,7 @@ const t = (key) => key;
   await flush();
   await flush();
   const loaded = renderRow({ t }, false);
-  check('switches appear once the cache has data', switches(loaded).length === 6);
+  check('switches appear once the cache has data', switches(loaded).length === 5);
   const states = Object.fromEntries(switches(loaded).map((s) => [s.props.label, s.props.checked]));
   check('a switch off in the file reads off', states['feature.customLogo.label'] === false);
   check('the file path is shown', text(loaded).includes('/h/config.yaml'));

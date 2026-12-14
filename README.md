@@ -10,10 +10,6 @@ Pocket Kit (口袋工具箱) — a small collection of independent [DeepSeek Har
 
 ## Features
 
-### Pin directory picker to in-app browse — `pinBrowsePicker`
-
-Keeps *Add workspace* on the built-in directory browser instead of the macOS system file panel (which the stock auto selector picks, and which can flip between launches with proxy/bind changes). Changing this switch requires a DSH restart; turning it off restores the system default on the next start.
-
 ### Recover swallowed input — `inputRecovery`
 
 When a turn fails (error / interrupted / aborted) after you typed a prompt that was swallowed with it, the text is saved and offered back in the conversation as a restore-to-draft banner. Records live in `$DSH_HOME/plugins/dsh-pocket-kit/recovered-input.json` (`~/.dsh` is only the fallback when `DSH_HOME` is unset); data left at the old `$DSH_HOME/dsh-pocket-kit/` address is moved there once at startup.
@@ -52,7 +48,7 @@ Swaps both whale marks — the sidebar's top-left corner and the one beside the 
 
 Adds a red **Delete session** item to a session row's "…" menu. It opens a small confirmation card right beside the menu row — not centered over the window — naming the session and stating there is no undo; Enter, or one click on the red Delete button, and the session actually goes away. Escape or a click outside dismisses the card: its log directory, its projection cache row and its workspace accounting (membership, pin, archive). A running session is cancelled and flushed first, so nothing re-creates the files afterwards. The deleted session is also left out of the sidebar, and if it was the conversation on screen the app moves to a surviving one.
 
-**Off by default**, because this is the one action here with no undo — there is no trash, and archiving is not deletion. Turn the `deleteSession` switch on in Settings; **changing this switch requires a DSH restart** (the Host half of the plugin is loaded at boot, same as the `pinBrowsePicker` switch).
+**Off by default**, because this is the one action here with no undo — there is no trash, and archiving is not deletion. Turn the `deleteSession` switch on in Settings; **changing this switch requires a DSH restart** (the Host half of the plugin is loaded at boot).
 
 One card is the confirmation: the menu row already named the session, the card takes keyboard focus so Enter deletes without moving the mouse, and the button that performs the delete is red and labelled Delete session. The danger is carried by the opt-in switch, the red styling and the dialog's wording, not by extra ceremony. The item sits between Fork and Copy ID.
 
@@ -65,7 +61,7 @@ Details, HTTP surface and the "how it works" notes live in [docs/DETAIL.md](docs
 ## Develop
 
 ```sh
-npm test   # twenty-one suites, ending with workspace-count (DOM stand-in)
+npm test   # twenty suites, ending with the DSH-compatibility contract
 ```
 
 Add a feature: register it in `lib/features/index.js`, add its switch name to
@@ -77,8 +73,22 @@ A page-facing Host route is registered through `pageRoute()` in
 admits the request before the handler runs. Do not fence a request inside a
 handler.
 
-Requires DSH `^0.2.2-rc.2` (declared as `engines.dsh`): that release replaced
-`Connection.requestRejection` with the `WebRoute.auth` policy.
+Requires DSH `^0.3.0-rc.2` (declared as `engines.dsh`).
+
+The directory picker is **not** pinned any more. DSH 0.2.3-alpha.3 made
+`directory-picker` the only composition point for the interaction: it samples
+host facts once per boot and both browser surfaces are always-registered
+Component Factories, so a plugin can no longer mount a chosen interaction
+without colliding with the adaptive row. *Add workspace* therefore follows
+DSH's own choice — the in-app browser on a trusted, remote or headless-Linux
+host, the OS chooser for an attended loopback desktop launch.
+
+`npm test` ends with `test/dsh-compatibility.mjs`, which asserts the surfaces
+this plugin uses still exist in the **installed** release. It reads the
+installation through `DSH_NODE_EXECUTABLE` (the packages live inside
+`app.asar`, which a Node from `PATH` cannot traverse), so a release that moves
+a service, event, slot or CSS-Module class name fails the suite instead of
+failing silently at mount time.
 
 ## License
 

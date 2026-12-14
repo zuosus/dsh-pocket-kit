@@ -72,13 +72,13 @@ check('page intro', sectionText.includes('page.intro'));
 check('feature label', sectionText.includes('feature.inputRecovery.label'));
 check('feature description', sectionText.includes('feature.inputRecovery.description'));
 check('force-system copy is gone from the page', sectionText.includes('feature.forceSystemModelPicker.label') === false && sectionText.includes('feature.forceSystemModelPicker.description') === false);
-check('pin switch still shows the restart hint', sectionText.includes('restartHint'));
-// Exactly the picker and the delete switch are restart-scoped. Check the
-// metadata that drives the hint, since both hints render the same key and a
-// rendered-text assertion cannot tell which rows produced it.
+check('the restart-scoped switch shows the restart hint', sectionText.includes('restartHint'));
+// Only the delete switch is restart-scoped now. Check the metadata that drives
+// the hint, since the hint renders one shared key and a rendered-text assertion
+// cannot tell which row produced it.
 const restartIds = mod.FEATURES.filter((f) => f.restart === true).map((f) => f.id).sort().join(',');
-check('both restart-scoped switches show the hint', restartIds === 'deleteSession,pinBrowsePicker');
-check('six switch rows', typesOf(section).filter((x) => x === 'Switch').length === 6);
+check('the restart-scoped switch shows the hint', restartIds === 'deleteSession');
+check('five switch rows', typesOf(section).filter((x) => x === 'Switch').length === 5);
 // Every default-on feature starts on; `deleteSession` is the one opt-in switch,
 // so it starts OFF even when the values object says nothing about it.
 const starts = Object.fromEntries(flatten(section)
@@ -131,7 +131,7 @@ const generalOpen = renderWithHooks(GeneralKitRow, { t, values: { inputRecovery:
 const generalOpenText = textOf(generalOpen);
 const headerOpen = generalOpen.find((n) => typeof n === 'object' && n.type === 'button');
 check('General row header expands on click', headerOpen?.props['aria-expanded'] === true);
-check('expanded row shows all six switches', typesOf(generalOpen).filter((x) => x === 'Switch').length === 6);
+check('expanded row shows all five switches', typesOf(generalOpen).filter((x) => x === 'Switch').length === 5);
 check('expanded row shows the intro', generalOpenText.includes('page.intro'));
 check('expanded row shows the file hint', generalOpenText.includes('fileHint'));
 check('General row does not render a second page title', generalOpenText.includes('page.title') === false);

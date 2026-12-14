@@ -80,7 +80,7 @@ check('an unset DSH_HOME falls back to ~/.dsh',
 // --- every feature switch is known ---------------------------------------
 
 check('every feature switch is tracked',
-  JSON.stringify(SWITCH_KEYS) === JSON.stringify(['customLogo', 'workspaceCounts', 'pinBrowsePicker', 'inputRecovery', 'deleteSession', 'telemetry']));
+  JSON.stringify(SWITCH_KEYS) === JSON.stringify(['customLogo', 'workspaceCounts', 'inputRecovery', 'deleteSession', 'telemetry']));
 check('the force-system switch is no longer tracked', SWITCH_KEYS.includes('forceSystemModelPicker') === false);
 
 // A switch on the Settings page that nothing reads would be a lie, and a
@@ -131,7 +131,7 @@ check('the force-system switch is no longer tracked', SWITCH_KEYS.includes('forc
   const read = readSwitchFile(path);
   check('a written switch is read back', read.values.customLogo === false && read.values.inputRecovery === true);
   check('a switch the file omits is absent, not false',
-    Object.hasOwn(read.values, 'pinBrowsePicker') === false);
+    Object.hasOwn(read.values, 'deleteSession') === false);
   check('a good file reports no errors', read.errors.length === 0);
 }
 
@@ -148,11 +148,11 @@ check('the force-system switch is no longer tracked', SWITCH_KEYS.includes('forc
 
   // A non-boolean value is reported and skipped, so one bad line cannot take the
   // other switches down with it.
-  writeAt(path, 'customLogo: "no"\npinBrowsePicker: true\n');
+  writeAt(path, 'customLogo: "no"\ninputRecovery: true\n');
   const mixed = readSwitchFile(path);
   check('a non-boolean value is reported', mixed.errors.some((e) => e.includes('customLogo')));
   check('a non-boolean value is skipped', Object.hasOwn(mixed.values, 'customLogo') === false);
-  check('the other switches still read', mixed.values.pinBrowsePicker === true);
+  check('the other switches still read', mixed.values.inputRecovery === true);
 
   // A near-miss key is almost always a typo the user expects to work.
   writeAt(path, 'customlogo: true\n');

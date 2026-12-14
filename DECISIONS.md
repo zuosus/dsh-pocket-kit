@@ -1,5 +1,27 @@
 <!-- APPEND-ONLY LOG: 新条目插入到此行之后 -->
 
+## DEC-020 — 2026-12-15 — 适配 DSH 0.3.0-rc.2：移除目录选择器固定，改为跟随宿主自适应
+
+背景：DSH 升级到 0.3.0-rc.2 后插件不再加载。两个互相独立的原因：
+
+1. `engines.dsh` 仍写 `^0.2.2-rc.2`。SemVer 下 `0.3.0-rc.2` 不满足该范围，宿主在组合阶段直接跳过整个 bundle（`skipping profile bundle`），插件行根本不出现——这解释了「插件消失」而不是「插件报错」。
+2. 即使放宽版本号，目录选择器固定机制也已在 0.2.3-alpha.3 被移除（`directory-picker-composition` 指南）。本插件的 `cordis.patch.yml` 仍在 `disabled: true` 掉自适应行后自行挂载 browse 后端 + surface，而这正是该版本明确禁止的做法：自适应行现在是唯一组合点，两个浏览器 surface 都是常驻注册的 Component Factory、不占槽位，也没有 Config/运行时覆盖。保留旧写法会在启动时因重复 `directoryPicker` 服务而报错。
+
+决定：
+
+- `engines.dsh` 改为 `^0.3.0-rc.2`（按 dsh-version.md：下界精确复制当前运行版本，含预发布后缀）。
+- **删除** `pinBrowsePicker` 功能及其模块、开关、文案与测试，`cordis.patch.yml` 只保留本插件自己的行。不做「替代实现」，因为该版本不存在能固定交互且保留浏览器 surface 的组合：禁用自适应行后单独挂一个后端只服务 Host-only 的 `ctx.directoryPicker`，页面将完全没有选择器 surface，严格劣于跟随宿主选择。
+- `dsh.client.inject` 补上 `@deepseek-ai/dsh-client-ui-session-status`。`ctx.uiSession.sessionStatus` 自 0.2.2-rc.2 起是独立注入的服务，Client 侧 `inject` 列表已声明它，但 manifest 的包注入列表没跟上。
+
+顺带修掉一处会被这次升级静默触发的布局回归：工作区会话数的插入锚点用整 token 匹配 CSS Module 类名（`projectText` / `rowActions`）。0.2.2-rc.2 把编译后的类名格式从 `_<local>_<hash>` 改成 `<hash>_<local>`，整 token 匹配从此永不命中，数字会退化为「追加到行尾」——正好落在 hover 才显示的 actions strip 之后，也就是那段注释本来要避免的「hover 时数字跳动」。改为按 `_` 切段匹配，两种格式都命中。
+
+理由与约束：
+
+- 版本号是「加载闸门」，不是形式主义：不改它，任何代码修复都不会被执行，也不会在 `list_plugins` 里出现。
+- 删除而非降级：一个只在关闭宿主功能后才「能用」的开关，是把宿主能力换成更差的结果，不是兼容。
+- 新增 `test/dsh-compatibility.mjs` 作为升级回归网（见 LES-008）。
+
+
 ## DEC-019 — 2026-12-01 — 设置入口从独立 Settings section 改为 General 里的可折叠行
 
 背景：本插件的开关较多（6 个），却像每个开关一个功能的小插件一样占用了一个独立的 Settings 导航项（`settings.section` + `settings.section.icon`），把 6 个开关抬成了与其他一级设置页（Sounds、Models 等）平级的入口。dsh-retrace 的既有做法更克制：向 `settings.general.item` 列表槽贡献一行。

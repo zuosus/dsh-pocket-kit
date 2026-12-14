@@ -10,8 +10,12 @@ Two parts ship together:
 
 | Part | Where | What it is |
 |---|---|---|
-| Directory-picker pin | `cordis.patch.yml` + `lib/features/pin-browse-picker.js` | Disables the stock auto row and mounts one interaction pair during Host boot: the in-app **browse** backend by default, or the stock auto selector when the switch is off. |
-| Feature collection | `lib/index.js`, `lib/features/*`, `lib/client.js` | A normal Host + Client plugin row. The Host installs the enabled features; the Client contributes the Settings page and the feature surfaces. |
+| Feature collection | `lib/index.js`, `lib/features/*`, `lib/client.js` | A normal Host + Client plugin row. The Host installs the enabled features; the Client contributes the Settings row and the feature surfaces. |
+
+The package used to ship a second part — a directory-picker pin that disabled the
+stock `directory-picker` row and mounted a chosen interaction pair. It is gone;
+see [`pinBrowsePicker` removal](#pinbrowsepicker-removed) below for why no
+replacement is possible.
 
 ## Features
 
@@ -196,7 +200,7 @@ deleteSession: true   # opt-in: permanent deletion has no undo
 
 Delete a key to fall back to the default; a hand-edited value takes effect the
 next time a feature reads it (immediately for the live switches, after a restart
-for the two boot-scoped switches, `pinBrowsePicker` and `deleteSession`).
+for the boot-scoped `deleteSession`).
 
 ### `customLogo` — replace the corner and hero logos
 
@@ -265,44 +269,37 @@ The switch lives in the plugin's own config file (see `lib/config-file.js`), so
 turning it off restores the native mark immediately, and turning it back on
 brings the artwork back immediately — neither needs a restart.
 
-### `pinBrowsePicker` — pinned directory picker
+### `pinBrowsePicker` removed
 
-DSH's "Add workspace" button hands the flow to whichever directory-picker backend
-occupies the workspace `directoryFlow` slot. The shipped composition mounts
-`@deepseek-ai/dsh-host-directory-picker-auto`, which samples the host **once per
-boot** and picks a backend:
+This switch used to pin *Add workspace* to the in-app browse backend by
+disabling the stock `directory-picker` row and mounting a backend + surface pair
+itself. DSH 0.2.3-alpha.3 removed the mechanism it depended on, so the switch and
+its module are gone.
 
-| Condition | Backend |
-|---|---|
-| `trustedHosts` admits a non-loopback authority | `browse` |
-| the webserver bind address is not loopback | `browse` |
-| `SSH_CONNECTION` or `SSH_TTY` is present | `browse` |
-| darwin or win32 | `native` |
-| linux with a display and zenity/kdialog on `PATH` | `native` |
-| anything else | `browse` |
+**Why there is no replacement.** The adaptive row
+(`@deepseek-ai/dsh-host-directory-picker-auto`) is now the only composition point
+for the interaction:
 
-Because the sample is taken at boot, any change to those inputs between loads — a
-proxy rewriting the bind/authority facts, a Clash fake-ip, a different SSH launch —
-flips the interaction, and "Add workspace" suddenly opens Finder instead of the
-built-in file manager. The patch therefore disables the stock auto row, and this
-feature mounts exactly one interaction during Host boot, the same way the auto
-selector mounts its own pair:
+- it samples the host facts on activation and mounts the resolved backend, then
+  publishes the choice to each rendered page as
+  `__DSH_DIRECTORY_PICKER_BACKEND__`;
+- both browser surfaces (`dsh-client-ui-directory-picker-browse` and
+  `-native`) are always-registered Component Factories of the web-app bundle, not
+  Loader rows a plugin can insert, and they occupy no slot;
+- there is no Config field, runtime override, or new picker request.
 
-| `pinBrowsePicker` | Mounted rows |
-|---|---|
-| on (default) | `@deepseek-ai/dsh-host-directory-picker-browse` + `@deepseek-ai/dsh-client-ui-directory-picker-browse` |
-| off | `@deepseek-ai/dsh-host-directory-picker-auto`, which resolves and mounts its own pair — exactly the behaviour without this plugin |
+Mounting a concrete backend row beside the active adaptive row therefore fails
+loud with a duplicate `directoryPicker` service. The only way to pin an
+interaction would be to disable the adaptive row and compose a concrete backend
+alone — which serves Host-only `ctx.directoryPicker` and leaves the page with no
+picker surface at all. That is strictly worse than DSH's own choice, so the
+feature was dropped rather than degraded.
 
-**Changing the switch needs a DSH restart.** A picker interaction is a pair: a
-Host backend that registers `ctx.directoryPicker`, and a Client surface that
-fills ui-workspace's directory-flow slot. A page only receives the client
-bundles that were Loader rows when its boot graph was composed, so a surface
-added after the page loaded can never appear in that page — and swapping only
-the Host half would leave the open page driving a capability the Host no longer
-serves. The switch saves immediately (it lands in the plugin's config file, as
-`pinBrowsePicker: false`) and the Settings row states that a restart applies it.
-The module deliberately keeps no runtime swap: half-applying would break the
-picker for the rest of the session.
+The remaining behaviour is DSH's: `browse` for a trusted non-loopback authority,
+a non-loopback bind, an SSH launch, or Linux without a servable display/chooser;
+`native` for an attended loopback desktop launch. A proxy or fake-ip that changes
+those facts between boots can still flip the interaction — that is now a DSH
+behaviour, not something this package can pin.
 
 ### `deleteSession` — permanent deletion, behind a confirmation dialog
 
@@ -322,11 +319,10 @@ switch here whose subject cannot be undone.
 | Client dialog | `shell.overlay`, id `dsh-pocket-kit/delete-session-confirm` |
 | Host route | `POST /dsh-pocket-kit/session-delete` `{ sessionId }` |
 
-**Changing this switch needs a DSH restart**, exactly like `pinBrowsePicker`.
-The Host half of the plugin is installed at boot, so flipping the switch without
-a restart leaves the page unable to reach a fully wired delete route. The
-Settings row carries the same `restart: true` hint as the picker row so this is
-stated in the UI as well.
+**Changing this switch needs a DSH restart.** The Host half of the plugin is
+installed at boot, so flipping the switch without a restart leaves the page
+unable to reach a fully wired delete route. The Settings row carries a
+`restart: true` hint so this is stated in the UI as well.
 
 The Host half is split by responsibility: `session-files.js` reproduces the
 backend's path encoding and removes directories, `session-stores.js` owns the
@@ -461,8 +457,8 @@ vice versa — so a switch cannot exist without somewhere to turn it off.
    Settings row (Client); `deleteSession` is the one example. Add `always: true`
    as well when the feature's route should answer 404 rather than not exist
    while the switch is off. Mark the Settings row `restart: true` when the Host
-   half is installed at boot (as both `deleteSession` and `pinBrowsePicker`
-   are), so the page shows the restart hint instead of implying live activation.
+   half is installed at boot (as `deleteSession` is), so the page shows the
+   restart hint instead of implying live activation.
 
 
 The Settings page picks the new switch up from the Config schema, so nothing in
@@ -471,5 +467,5 @@ the page needs editing.
 ## Install
 
 The package is already linked into the `desktop` profile as
-`link:/Users/chi/.dsh/workspace/dsh-pocket-kit`. Host-side changes need a DSH
+`link:/Users/chi/Code/dsh-pocket-kit`. Host-side changes need a DSH
 restart; Client-side changes are served from the same bundle on reload.
