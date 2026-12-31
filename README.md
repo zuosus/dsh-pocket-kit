@@ -73,7 +73,7 @@ A page-facing Host route is registered through `pageRoute()` in
 admits the request before the handler runs. Do not fence a request inside a
 handler.
 
-Requires DSH `^0.3.0-rc.2` (declared as `engines.dsh`).
+Requires DSH `^0.4.0-rc.2` (declared as `engines.dsh`).
 
 The directory picker is **not** pinned any more. DSH 0.2.3-alpha.3 made
 `directory-picker` the only composition point for the interaction: it samples

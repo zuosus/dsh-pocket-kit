@@ -59,7 +59,7 @@ check('exports inject list', Array.isArray(exported.inject));
 check('inject has the settings seats', exported.inject.includes('configForms') && exported.inject.includes('slots'));
 // Cordis refuses a sub-service read unless it is declared explicitly. The
 // workspace count needs the status table to agree with the row's own dot.
-check('inject declares the session status sub-service', exported.inject.includes('uiSession.sessionStatus'));
+check('inject declares the session status sub-service (colon key since DSH 0.4.0-alpha.1)', exported.inject.includes('uiSession:sessionStatus'));
 check('inject declares the workspace and session list services',
   ['sessions', 'workspaces', 'uiSession'].every((name) => exported.inject.includes(name)));
 check('feature list', exported.FEATURES.map((f) => f.id).join(',') === 'customLogo,workspaceCounts,inputRecovery,deleteSession,telemetry');

@@ -139,20 +139,23 @@ function boot(clientSource) {
   const cleanups = [];
   // Cordis only exposes injected services. Model that gate here: reading an
   // undeclared service, or an undeclared sub-service, throws instead of quietly
-  // falling back -- that is how the missing uiSession.sessionStatus inject was
-  // caught in the first place.
+  // falling back -- that is how the missing session-status inject was caught in
+  // the first place. Since DSH 0.4.0-alpha.1 the associated key uses `:`.
   const declaredInject = new Set(exports.inject);
   const uiSession = new Proxy({ sessionStatus: statusObservable }, {
     get(target, prop) {
-      if (typeof prop === 'string' && !declaredInject.has('uiSession.' + prop) && !declaredInject.has('uiSession')) {
+      if (typeof prop === 'string' && !declaredInject.has('uiSession:' + prop) && !declaredInject.has('uiSession')) {
         throw new Error('Cordis: uiSession.' + prop + ' was not injected');
       }
-      if (prop === 'sessionStatus' && !declaredInject.has('uiSession.sessionStatus')) {
-        throw new Error('Cordis: uiSession.sessionStatus was not injected');
+      if (prop === 'sessionStatus' && !declaredInject.has('uiSession:sessionStatus')) {
+        throw new Error('Cordis: uiSession:sessionStatus was not injected');
       }
       return target[prop];
     },
   });
+  if (!exports.inject.includes('uiSession:sessionStatus')) {
+    throw new Error('inject must use the colon associated key uiSession:sessionStatus');
+  }
   const ctx = {
     get: (name) => {
       if (!declaredInject.has(name)) throw new Error('Cordis: ' + name + ' was not injected');

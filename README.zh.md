@@ -60,7 +60,7 @@ npm test   # 二十个测试套件，最后一个是与 DSH 版本的兼容性�
 
 面向页面的 Host 路由一律通过 `lib/features/route-auth.js` 的 `pageRoute()` 注册，它会声明 `auth: "required"`，由 WebServer 在 handler 之前完成准入；不要在 handler 里自查请求来源。
 
-要求 DSH 版本 `^0.3.0-rc.2`（已写入 `engines.dsh`）。
+要求 DSH 版本 `^0.4.0-rc.2`（已写入 `engines.dsh`）。
 
 目录选择器**不再固定**。DSH 0.2.3-alpha.3 把 `directory-picker` 变成该交互的唯一组合点：它在每次启动时采样宿主事实，两个浏览器端 surface 都是常驻注册的 Component Factory，插件无法在不与自适应行冲突的前提下挂载指定交互。因此 *添加工作区* 跟随 DSH 自己的选择——受信任/远程/无显示 Linux 宿主使用应用内浏览器，本机环回桌面启动使用系统选择器。
 

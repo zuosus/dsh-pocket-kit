@@ -50,7 +50,7 @@ const anySource = (name, sub, needles) => {
 const version = (() => {
   try { return JSON.parse(src('dsh', 'package.json')).version ?? ''; } catch { return ''; }
 })();
-check('the installation reports 0.3.0-rc.2', version === '0.3.0-rc.2');
+check('the installation reports 0.4.0-rc.2', version === '0.4.0-rc.2');
 
 // --- Host services the features read through `ctx.get` -------------------
 // A service is provided either by `super(ctx, 'key')` in a Service subclass or
@@ -86,6 +86,10 @@ for (const method of ['stat(id: SessionId', 'list(options']) {
 }
 check('the Workspace entity still declares detachSession',
   src('dsh-workspace', 'src/entity.ts').includes('detachSession'));
+check('workspaceRegistry declares the native deleteSession(sessionId) method (DSH 0.4.0+)',
+  /deleteSession\s*\(\s*sessionId/.test(src('dsh-workspace', 'src/index.ts')));
+check('workspace/session-stop carries a sessionIds list (0.4.0-alpha.2)',
+  src('dsh-workspace', 'src/index.ts').includes('{ sessionIds }') && src('dsh-workspace', 'src/index.ts').includes('workspace/session-stop'));
 
 // --- Session events the recovery feature folds --------------------------
 const known = src('dsh-session', 'src/known-event-types.ts');
@@ -97,7 +101,8 @@ check('session/event is still the post-commit feed',
 
 // --- Client services ----------------------------------------------------
 for (const [service, pkgName] of [
-  ['uiSession.sessionStatus', 'dsh-client-ui-session-status'],
+  // Associated service keys use `:` since 0.4.0-alpha.1 (cordis-associate-colon).
+  ['uiSession:sessionStatus', 'dsh-client-ui-session-status'],
   ['configForms', 'dsh-client-ui-settings'],
   ['uiWorkspace', 'dsh-client-ui-workspace'],
   // The slot service is provided by ui-renderer, which ui-slots re-exports.

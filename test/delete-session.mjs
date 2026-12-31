@@ -69,7 +69,7 @@ check('scanSessionDirs finds it by encoded id', scanSessionDirs(SID, ROOT).inclu
 
 function harness(options = {}) {
   const routes = [];
-  const calls = { flushed: [], cancelled: [], detached: [], workspace: [], cache: [] };
+  const calls = { flushed: [], cancelled: [], detached: [], workspace: [], cache: [], nativeDelete: [] };
   const projectionRows = new Map(options.projectionRows ?? [[SID, { rows: {} }]]);
   const workspaces = options.workspaces ?? [{
     id: 'ws-1',
@@ -82,6 +82,13 @@ function harness(options = {}) {
     archivedSessionIds: options.archived ?? [SID],
     unpinSession: async (id) => { calls.workspace.push(['unpin', id]); },
     unarchiveSession: async (id) => { calls.workspace.push(['unarchive', id]); },
+    ...(options.nativeDelete === undefined ? {} : {
+      deleteSession: async (id) => {
+        calls.nativeDelete.push(id);
+        if (options.nativeDelete instanceof Error) throw options.nativeDelete;
+        return options.nativeDelete;
+      },
+    }),
   };
   const table = {
     get: (key) => projectionRows.get(key),
@@ -268,6 +275,36 @@ const call = async (route, req, resObj = res()) => { await route.handler(req, re
   const answer = await call(routes[0], jsonReq({ sessionId: 'session-never-existed' }));
   check('an unknown session answers 404', answer.statusCode === 404);
   check('the 404 carries an error message', JSON.parse(answer.body).error.includes('not found'));
+}
+
+// --- a native registry deletion is preferred on DSH 0.4.0+ -------------
+
+{
+  const { ctx, routes, calls, projectionRows } = harness({ nativeDelete: [SID] });
+  applyDeleteSession(ctx, () => true);
+  const answer = await call(routes[0], jsonReq({ sessionId: SID }));
+  const body = JSON.parse(answer.body);
+  check('native deletion answers 200', answer.statusCode === 200 && body.ok === true);
+  check('native deletion is called with the session id', calls.nativeDelete.includes(SID));
+  check('native deletion reports its ids', body.native === true && body.sessionIds?.[0] === SID);
+  check('native path still drops projection rows', projectionRows.has(SID) === false && calls.cache.includes(SID));
+  check('native path does not fall back to manual workspace detach', calls.workspace.length === 0);
+}
+
+// --- a native deletion failure is surfaced, not retried destructively ----
+
+{
+  const failedId = 'session-native-fails';
+  const failedDir = seedSession(failedId);
+  const { ctx, routes, calls } = harness({
+    nativeDelete: new Error('write lock held'),
+    projectionRows: [[failedId, { rows: {} }]],
+  });
+  applyDeleteSession(ctx, () => true);
+  const answer = await call(routes[0], jsonReq({ sessionId: failedId }));
+  check('a native failure answers 500', answer.statusCode === 500);
+  check('a native failure keeps the files', existsSync(failedDir));
+  check('a native failure does not attempt manual workspace cleanup', calls.workspace.length === 0);
 }
 
 // --- the core refuses an unsafe id before touching the disk ------------

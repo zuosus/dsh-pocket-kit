@@ -1,3 +1,12 @@
+## LES-009 — 2026-12-31 — 升级到 0.4.0-rc.2 时引擎闸门仍先挡路；关联服务键的兼容层只是暂时的
+
+背景：0.4.0-rc.2 运行后 `list_bundles` 对 dsh-pocket-kit 报 incompatible-version（requirements engines.dsh ^0.3.0-rc.2）。同时 0.4.0-alpha.1 起 Cordis 关联服务键已改为冒号形式，`uiSession.sessionStatus` 只是被静默归一化，后续版本会移除兼容；此外 0.4.0 给 workspaceRegistry 增加了原生 `deleteSession`，旧版手工清盘路径应在新宿主上让位。
+
+教训：
+1. 每次升级先改 `engines.dsh` 下限，再核对 `cordis-associate-colon` 中 inject/get 的服务键（属性访问不改）。
+2. 新宿主提供官方删除入口时，应优先使用它（停止/释放、日志、注册表、事件一步完成），插件自己的旧路径仅作回退并保留缓存清理。
+3. 兼容性探针必须检查新版本的关联键与服务；只改版本号会把运行时断裂留到下一次。
+
 <!-- APPEND-ONLY LOG: 新条目插入到此行之后 -->
 ## LES-008 — 2026-12-15 — 「插件升级后消失」先看 engines 闸门；兼容性测试必须读真实安装
 

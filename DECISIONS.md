@@ -1,3 +1,13 @@
+## DEC-021 — 2026-12-31 — 适配 DSH 0.4.0-rc.2：注入键迁移、原生删除优先、引擎下限提升
+
+背景：DSH 升级到 0.4.0-rc.2 后插件被宿主以 incompatible-version 拒绝（engines.dsh 仍是 ^0.3.0-rc.2），另有 0.4.0-alpha.1 的关联服务键迁移与 0.4.0 新增的原生会话删除接口需要对齐。
+
+决定：
+- `engines.dsh` 改为 `^0.4.0-rc.2`（按 dsh-version.md：下界精确复制当前运行版本，含预发布后缀）；包版本升到 1.7.0。
+- Client `inject` 中 `uiSession.sessionStatus` 改为 `uiSession:sessionStatus`（0.4.0-alpha.1 cordis-associate-colon；`ctx.uiSession.sessionStatus` 属性访问不变）。
+- `deleteSession` 优先调用 0.4.0 的 `workspaceRegistry.deleteSession(sessionId)`：它负责停止并释放运行中的会话与子代理、删除持久化日志、清理 workspace/归档/置顶记录并触发 `workspace/session-deleted`；仍执行投影缓存清理，并保留旧版无原生接口时的逐存储回退。
+- 同步兼容性探针与测试断言到 0.4.0-rc.2，并补充关联键、原生删除路径的回归用例。
+
 <!-- APPEND-ONLY LOG: 新条目插入到此行之后 -->
 
 ## DEC-020 — 2026-12-15 — 适配 DSH 0.3.0-rc.2：移除目录选择器固定，改为跟随宿主自适应

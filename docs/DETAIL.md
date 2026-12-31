@@ -94,9 +94,11 @@ The numbers are read from the same services the sidebar's rows read from:
   `running` outranks the list summary's.
 
 Cordis only exposes a service to a plugin that names it in `exports.inject`;
-sub-services must be named separately from their parent. The client therefore
-declares `uiSession`, `uiSession.sessionStatus`, `sessions` and `workspaces`
-(the same four ui-workspace declares). Without `uiSession.sessionStatus` the
+sub-services must be named separately from their parent. Since DSH
+0.4.0-alpha.1 the associated service key uses `:` (`uiSession:sessionStatus`);
+property access stays `ctx.uiSession.sessionStatus`. The client therefore
+declares `uiSession`, `uiSession:sessionStatus`, `sessions` and `workspaces`
+(the same four ui-workspace declares). Without `uiSession:sessionStatus` the
 read is rejected and the count silently falls back to the list summary's
 `running`, which can disagree with the row's own dot. Both test suites model
 that gate, so removing an inject name later fails rather than degrading
@@ -303,15 +305,15 @@ behaviour, not something this package can pin.
 
 ### `deleteSession` — permanent deletion, behind a confirmation dialog
 
-DSH can archive a Session but never delete one. `dsh-session-persistence` says
-so in its own README ("pruning stored sessions is out-of-band backend
-maintenance"), the Workspace registry's `delete` removes a registration and
-keeps every log, and ui-workspace documents "**No Session deletion**". Archiving
-only hides a row, so a Session — or a corrupt one that cannot be opened — stays
-on disk forever.
-
-This feature adds the missing capability, **off by default**: it is the only
-switch here whose subject cannot be undone.
+DSH before 0.4.0 could archive a Session but never delete one: persistence had
+no deletion API and the Workspace registry's `delete` only removed a
+registration. DSH 0.4.0 added the native
+`workspaceRegistry.deleteSession(sessionId)` (it stops and releases the Session
+and its subagent/side descendants, deletes stored history, drops Workspace
+membership/pin/archive and announces `workspace/session-deleted`). This feature
+keeps its own opt-in confirmation card and route, uses that native method when
+present, and keeps the older store-by-store chain as a fallback for hosts
+without it. It stays **off by default**: the subject cannot be undone.
 
 | Part | Surface |
 |---|---|
@@ -359,7 +361,15 @@ build asked for a ticked acknowledgement plus a second yes/no, retired as
 ceremony the user did not want; the danger is carried by the opt-in switch,
 the red styling and the card's wording.
 
-**The deletion chain**, in the order the Host runs it:
+**The deletion chain on DSH 0.4.0+**: when the registry exposes
+`deleteSession(sessionId)`, the route calls it first; it performs steps 1–3,
+5, and announces the deletion. The plugin then drops the projection-cache
+row (step 4). A refusal from the native method is returned as an error (404
+for unknown Sessions, 500 otherwise) and never falls back to the destructive
+sweep.
+
+**Fallback chain on hosts without native deletion**, in the order the Host
+runs it:
 
 | Step | Why this order |
 |---|---|
@@ -395,12 +405,13 @@ on screen the main view moves to a surviving Session, or to a blank one when
 none survived — the shell keeps rendering the current selection even after its
 row is gone.
 
-**Known residue**, all harmless: the registry's in-memory header index and the
-SQLite search index keep the id until a restart or their next reconcile, and
-`session_projcache/sessions/<id>.json` is orphaned but identity-checked on
-read. No supported upstream API exists, so this feature deliberately uses the
-narrowest internals it can (`sessionPersistence.stat`, `sessions.detachEntered`,
-`Workspace.detachSession`) and degrades when a seat is absent.
+**Known residue**: on the fallback path only, the registry's in-memory header
+index and the SQLite search index keep the id until a restart or their next
+reconcile, and `session_projcache/sessions/<id>.json` is orphaned but
+identity-checked on read. On DSH 0.4.0+ the native registry path removes the
+history, registry references and the deletion set's live holders through
+supported internals; only the disposable projection cache row is dropped by
+this feature.
 
 ### `telemetry` — anonymous daily usage heartbeat
 

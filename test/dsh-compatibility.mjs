@@ -1,7 +1,7 @@
 /**
  * Compatibility contract with the RUNNING DSH release.
  *
- * This suite is the regression net for the 0.3.0-rc.2 upgrade. LES-007 records
+ * This suite is the regression net for the 0.4.0-rc.2 upgrade. LES-007 records
  * why a plugin's ordinary harness cannot do this job: every stub there asserts
  * "the old API exists", so a release that removes it keeps the suite green
  * while the plugin fails to mount. This file therefore checks the opposite
@@ -12,7 +12,7 @@
  *
  *   1. static: the plugin's own manifest and patch name only surfaces the
  *      running release still ships;
- *   2. installed: `test/dsh-surface-probe.mjs` reads the 0.3.0-rc.2 packages.
+ *   2. installed: `test/dsh-surface-probe.mjs` reads the 0.4.0-rc.2 packages.
  *      It runs under `DSH_NODE_EXECUTABLE` with `ELECTRON_RUN_AS_NODE=1`,
  *      because the installation lives inside `app.asar` and a Node from PATH
  *      cannot traverse that archive.
@@ -44,7 +44,7 @@ const configSource = readFileSync(join(ROOT, 'lib/config-file.js'), 'utf8');
 
 // --- 1. declarations against the running release -------------------------
 
-check('engines.dsh admits the running DSH 0.3.0-rc.2', manifest.engines?.dsh === '^0.3.0-rc.2');
+check('engines.dsh admits the running DSH 0.4.0-rc.2', manifest.engines?.dsh === '^0.4.0-rc.2');
 
 // The adaptive picker owns the composition since 0.2.3-alpha.3; a leftover
 // override is a duplicate-service boot failure, not a preference.
@@ -70,8 +70,10 @@ check('no Host code mounts picker rows',
 // that reads the status table without it fails at runtime, not at load.
 check('the client manifest injects ui-session-status',
   manifest.dsh?.client?.inject?.includes('@deepseek-ai/dsh-client-ui-session-status') === true);
-check('the client plugin names uiSession.sessionStatus in its inject list',
-  /"uiSession\.sessionStatus"/.test(clientSource));
+check('the client plugin names uiSession:sessionStatus in its inject list (colon since 0.4.0-alpha.1)',
+  /"uiSession:sessionStatus"/.test(clientSource));
+check('the client plugin no longer injects the dot-associated uiSession.sessionStatus key',
+  /"uiSession\.sessionStatus"/.test(clientSource) === false);
 
 // The Workspace count decorates a CSS-Module row. A whole-token class match
 // stopped working when the compiled format changed; the matcher must handle
@@ -107,7 +109,7 @@ if (NODE === undefined || INSTALL === undefined || !existsSync(NODE)) {
   if (probe?.unavailable === true) {
     console.log('  SKIP installed-package checks: the probe could not read the installation');
   } else if (probe?.checks !== undefined) {
-    check('the probe reports the running release version', probe.version === '0.3.0-rc.2');
+    check('the probe reports the running release version', probe.version === '0.4.0-rc.2');
     for (const entry of probe.checks) check(entry.name, entry.ok === true);
   }
 }
